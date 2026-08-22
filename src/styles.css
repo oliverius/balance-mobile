@@ -136,7 +136,7 @@ figcaption {
   text-align: center;
 }
 
-#motion-button {
+.motion-button {
   padding: 10px 18px;
   color: white;
   font: inherit;
@@ -147,7 +147,7 @@ figcaption {
   cursor: pointer;
 }
 
-#status {
+.status {
   margin: 8px 0 0;
   color: #63787e;
   font-size: 0.78rem;
