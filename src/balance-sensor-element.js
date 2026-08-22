@@ -14,6 +14,15 @@ export class BalanceSensorElement extends HTMLElement {
       this.#forwardBackListener,
     );
     this.#motionButton.addEventListener("click", this.#motionButtonListener);
+    this.#fullscreenButton.addEventListener(
+      "click",
+      this.#fullscreenButtonListener,
+    );
+    document.addEventListener("fullscreenchange", this.#fullscreenChangeListener);
+    document.addEventListener(
+      "webkitfullscreenchange",
+      this.#fullscreenChangeListener,
+    );
 
     this.#sensor.startKeyboardSimulation();
 
@@ -40,6 +49,18 @@ export class BalanceSensorElement extends HTMLElement {
       "click",
       this.#motionButtonListener,
     );
+    this.#fullscreenButton.removeEventListener(
+      "click",
+      this.#fullscreenButtonListener,
+    );
+    document.removeEventListener(
+      "fullscreenchange",
+      this.#fullscreenChangeListener,
+    );
+    document.removeEventListener(
+      "webkitfullscreenchange",
+      this.#fullscreenChangeListener,
+    );
     this.#sensor.destroy();
   }
 
@@ -47,6 +68,8 @@ export class BalanceSensorElement extends HTMLElement {
   #sidewaysMarker;
   #forwardMarker;
   #motionButton;
+  #fullscreenButton;
+  #fullscreenStatus;
   #status;
   #rendered = false;
 
@@ -66,6 +89,14 @@ export class BalanceSensorElement extends HTMLElement {
 
   #motionButtonListener = () => {
     this.#enableMotion();
+  };
+
+  #fullscreenButtonListener = () => {
+    this.#toggleFullscreen();
+  };
+
+  #fullscreenChangeListener = () => {
+    this.#updateFullscreenButton();
   };
 
   #render() {
@@ -108,6 +139,10 @@ export class BalanceSensorElement extends HTMLElement {
           Enable motion
         </button>
         <p class="status" role="status">Use the arrow keys to try it</p>
+        <button class="fullscreen-button" type="button">
+          Full screen
+        </button>
+        <p class="fullscreen-status" role="status"></p>
       </div>
     `;
     this.#rendered = true;
@@ -122,6 +157,8 @@ export class BalanceSensorElement extends HTMLElement {
     );
     this.#motionButton = this.querySelector(".motion-button");
     this.#status = this.querySelector(".status");
+    this.#fullscreenButton = this.querySelector(".fullscreen-button");
+    this.#fullscreenStatus = this.querySelector(".fullscreen-status");
   }
 
   async #enableMotion() {
@@ -144,6 +181,81 @@ export class BalanceSensorElement extends HTMLElement {
       this.#status.textContent = "Keyboard simulation active";
     } else {
       this.#status.textContent = "Motion sensor active";
+    }
+  }
+
+  async #toggleFullscreen() {
+    if (this.#fullscreenElement()) {
+      await this.#exitFullscreen();
+      return;
+    }
+
+    const root = document.documentElement;
+    const requestFullscreen =
+      root.requestFullscreen ?? root.webkitRequestFullscreen;
+
+    if (!requestFullscreen) {
+      this.#fullscreenStatus.textContent =
+        "Full screen is not supported by this browser. Rotate the phone manually.";
+      return;
+    }
+
+    try {
+      await requestFullscreen.call(root);
+      const landscapeLocked = await this.#lockLandscape();
+
+      if (landscapeLocked) {
+        this.#fullscreenStatus.textContent = "Landscape mode locked";
+      } else {
+        this.#fullscreenStatus.textContent =
+          "Full screen active. Rotate the phone to landscape.";
+      }
+    } catch {
+      this.#fullscreenStatus.textContent =
+        "Full screen could not be started by this browser.";
+    }
+  }
+
+  async #exitFullscreen() {
+    const exitFullscreen =
+      document.exitFullscreen ?? document.webkitExitFullscreen;
+
+    if (exitFullscreen) {
+      await exitFullscreen.call(document);
+    }
+
+    if (screen.orientation?.unlock) {
+      screen.orientation.unlock();
+    }
+  }
+
+  async #lockLandscape() {
+    if (!screen.orientation?.lock) {
+      return false;
+    }
+
+    try {
+      await screen.orientation.lock("landscape");
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  #fullscreenElement() {
+    return document.fullscreenElement ?? document.webkitFullscreenElement;
+  }
+
+  #updateFullscreenButton() {
+    if (this.#fullscreenElement()) {
+      this.#fullscreenButton.textContent = "Exit full screen";
+    } else {
+      this.#fullscreenButton.textContent = "Full screen";
+      this.#fullscreenStatus.textContent = "";
+
+      if (screen.orientation?.unlock) {
+        screen.orientation.unlock();
+      }
     }
   }
 

@@ -153,6 +153,35 @@ figcaption {
   font-size: 0.78rem;
 }
 
+.fullscreen-button {
+  width: 100%;
+  min-height: 58px;
+  margin-top: clamp(12px, 2.5vh, 24px);
+  padding: 12px 18px;
+  color: white;
+  font: inherit;
+  font-size: clamp(1rem, 1.8vw, 1.3rem);
+  font-weight: 800;
+  background: #315f68;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 4px 0 #24474e;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.fullscreen-button:active {
+  translate: 0 2px;
+  box-shadow: 0 2px 0 #24474e;
+}
+
+.fullscreen-status {
+  min-height: 1em;
+  margin: 8px 0 0;
+  color: #63787e;
+  font-size: 0.72rem;
+}
+
 .game-panel {
   min-width: 0;
   background: #fff;
