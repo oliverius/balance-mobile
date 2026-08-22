@@ -12,13 +12,58 @@
     <script src="app.js" type="module"></script>
   </head>
   <body>
-    <main class="screen">
+    <main class="menu-screen">
+      <section class="menu-card" aria-labelledby="menu-title">
+        <p class="eyebrow">Balance Game</p>
+        <h1 id="menu-title">Choose an activity</h1>
+
+        <fieldset class="mode-picker">
+          <legend>Activity</legend>
+          <label class="mode-option">
+            <input type="radio" name="mode" value="practice" checked />
+            <span>Practice</span>
+          </label>
+          <label class="mode-option">
+            <input type="radio" name="mode" value="game" />
+            <span>Game</span>
+          </label>
+        </fieldset>
+
+        <div class="menu-actions">
+          <button class="start-button" type="button">Start</button>
+          <button class="instructions-button" type="button">
+            Instructions
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <main class="screen" hidden>
       <balance-sensor></balance-sensor>
       <section class="game-panel" aria-label="Game area">
         <balance-character
           image="media/characters/claudia-standing.png"
         ></balance-character>
       </section>
+      <button class="menu-button" type="button">Menu</button>
     </main>
+
+    <dialog class="instructions-dialog" aria-labelledby="instructions-title">
+      <div class="instructions-content">
+        <h2 id="instructions-title">Instructions</h2>
+        <ol>
+          <li>Place the phone securely at the front of the foam board.</li>
+          <li>Choose Practice or Game, then press Start.</li>
+          <li>Allow motion access if the phone asks for permission.</li>
+          <li>Shift your weight gently and watch the movement on screen.</li>
+        </ol>
+        <p class="safety-note">
+          Always practise with an adult close enough to provide support.
+        </p>
+        <button class="close-instructions-button" type="button">
+          Close instructions
+        </button>
+      </div>
+    </dialog>
   </body>
 </html>

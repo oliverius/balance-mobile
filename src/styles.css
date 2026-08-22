@@ -10,6 +10,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   width: 100%;
@@ -22,12 +26,199 @@ body {
   overflow: hidden;
 }
 
+.menu-screen {
+  display: grid;
+  width: 100vw;
+  min-height: 100dvh;
+  padding: clamp(20px, 5vw, 60px);
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 20%, #ffffff 0 8%, transparent 40%),
+    linear-gradient(145deg, #e6f0eb, #f3efe6);
+}
+
+.menu-card {
+  width: min(100%, 560px);
+  padding: clamp(24px, 6vw, 52px);
+  background: #ffffffdc;
+  border: 1px solid #d7e2db;
+  border-radius: 28px;
+  box-shadow: 0 20px 60px #315f6824;
+  text-align: center;
+}
+
+.menu-card h1 {
+  margin-bottom: clamp(24px, 5vh, 42px);
+}
+
+.mode-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mode-picker legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.mode-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mode-option span {
+  display: grid;
+  min-height: 70px;
+  padding: 14px;
+  color: #315f68;
+  font-size: clamp(1.05rem, 2.4vw, 1.35rem);
+  font-weight: 800;
+  background: #edf3ef;
+  border: 3px solid transparent;
+  border-radius: 16px;
+  cursor: pointer;
+  place-items: center;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    transform 140ms ease;
+}
+
+.mode-option input:checked + span {
+  color: white;
+  background: #477b70;
+  border-color: #315f68;
+  box-shadow: inset 0 0 0 2px #ffffff80;
+}
+
+.mode-option input:focus-visible + span {
+  outline: 4px solid #e6a94a;
+  outline-offset: 3px;
+}
+
+.menu-actions {
+  display: grid;
+  gap: 14px;
+  margin-top: clamp(42px, 9vh, 76px);
+}
+
+.start-button,
+.instructions-button,
+.close-instructions-button {
+  min-height: 60px;
+  padding: 12px 24px;
+  font: inherit;
+  font-size: 1.12rem;
+  font-weight: 800;
+  border-radius: 16px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.start-button {
+  color: white;
+  background: #315f68;
+  border: 0;
+  box-shadow: 0 5px 0 #24474e;
+}
+
+.instructions-button,
+.close-instructions-button {
+  color: #315f68;
+  background: white;
+  border: 2px solid #78989d;
+}
+
 .screen {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(280px, 1fr) 2fr;
   width: 100vw;
   min-height: 100dvh;
   background: #fff;
+}
+
+.screen.practice-mode {
+  grid-template-columns: 1fr;
+}
+
+.screen.practice-mode .game-panel {
+  display: none;
+}
+
+.screen.practice-mode .balance-panel {
+  border-right: 0;
+}
+
+.screen.practice-mode .crosshair {
+  width: min(34vh, 280px);
+}
+
+.menu-button {
+  position: absolute;
+  z-index: 10;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  min-height: 44px;
+  padding: 8px 18px;
+  color: #315f68;
+  font: inherit;
+  font-weight: 800;
+  background: #fffffff0;
+  border: 2px solid #78989d;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.instructions-dialog {
+  width: min(calc(100% - 32px), 620px);
+  padding: 0;
+  color: #24333b;
+  background: white;
+  border: 0;
+  border-radius: 24px;
+  box-shadow: 0 24px 80px #172b30a6;
+}
+
+.instructions-dialog::backdrop {
+  background: #172b3099;
+  backdrop-filter: blur(4px);
+}
+
+.instructions-content {
+  padding: clamp(24px, 6vw, 48px);
+}
+
+.instructions-content h2 {
+  margin: 0 0 22px;
+  font-size: clamp(1.5rem, 4vw, 2.2rem);
+}
+
+.instructions-content ol {
+  display: grid;
+  gap: 12px;
+  padding-left: 1.4em;
+  line-height: 1.45;
+}
+
+.safety-note {
+  margin: 24px 0;
+  padding: 14px 16px;
+  background: #f3efe6;
+  border-radius: 12px;
+  font-weight: 700;
+}
+
+.close-instructions-button {
+  width: 100%;
 }
 
 .balance-panel {
@@ -153,35 +344,6 @@ figcaption {
   font-size: 0.78rem;
 }
 
-.fullscreen-button {
-  width: 100%;
-  min-height: 58px;
-  margin-top: clamp(12px, 2.5vh, 24px);
-  padding: 12px 18px;
-  color: white;
-  font: inherit;
-  font-size: clamp(1rem, 1.8vw, 1.3rem);
-  font-weight: 800;
-  background: #315f68;
-  border: 0;
-  border-radius: 14px;
-  box-shadow: 0 4px 0 #24474e;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.fullscreen-button:active {
-  translate: 0 2px;
-  box-shadow: 0 2px 0 #24474e;
-}
-
-.fullscreen-status {
-  min-height: 1em;
-  margin: 8px 0 0;
-  color: #63787e;
-  font-size: 0.72rem;
-}
-
 .game-panel {
   position: relative;
   display: grid;
@@ -239,6 +401,34 @@ balance-character {
 }
 
 @media (max-height: 480px) {
+  .menu-screen {
+    padding: 12px;
+    overflow: auto;
+    place-items: start center;
+  }
+
+  .menu-card {
+    padding: 20px;
+  }
+
+  .menu-card h1 {
+    margin-bottom: 14px;
+  }
+
+  .mode-option span {
+    min-height: 52px;
+  }
+
+  .menu-actions {
+    gap: 9px;
+    margin-top: 22px;
+  }
+
+  .start-button,
+  .instructions-button {
+    min-height: 50px;
+  }
+
   .balance-panel {
     gap: 6px;
     padding-block: 12px;
@@ -273,6 +463,10 @@ balance-character {
   .screen {
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(45vh, 1fr);
+  }
+
+  .screen.practice-mode {
+    grid-template-rows: 1fr;
   }
 
   .balance-panel {
