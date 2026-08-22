@@ -1,0 +1,28 @@
+# Balance Game
+
+> **Work in progress:** This project is at an early prototype stage and is not yet a finished game.
+
+[![Open live demo](https://img.shields.io/badge/Open-Live_Demo-4f7c82?style=for-the-badge)](https://oliverius.github.io/balancegame/)
+
+Balance Game is a small browser-based activity intended to help my daughter, who has cerebral palsy, practise her balance through immediate visual feedback.
+
+A mobile phone is placed horizontally at the front of a slightly compressible physio foam board, with the screen cast to a television. When she shifts her weight between her legs, the foam tilts the phone slightly. The game reads that movement from the phone's motion sensor and displays it on the larger screen.
+
+The current prototype divides the display into two areas:
+
+- The left third contains left/right and forward/back balance gauges. Red markers show the movement detected by the phone.
+- The remaining two thirds are reserved for a future character-based game that will make the exercise more engaging.
+
+Arrow keys simulate sensor movement when testing on a desktop computer.
+
+This is designed as a supervised activity, with an adult close enough to provide support if the player loses balance. It is not a medical device or a replacement for professional advice.
+
+## Run locally
+
+```sh
+python -m http.server 8000 --directory src
+```
+
+Open <http://localhost:8000> and use the arrow keys to simulate movement. On a phone, allow motion access if prompted. Phone sensor access generally requires the site to be served over HTTPS.
+
+For phone testing, the [live demo](https://oliverius.github.io/balancegame/) is served securely through GitHub Pages.

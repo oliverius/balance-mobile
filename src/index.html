@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f3efe6" />
+    <title>Balance Game</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="screen">
+      <section class="balance-panel" aria-label="Balance feedback">
+        <header>
+          <p class="eyebrow">Balance</p>
+          <h1>Stay in the middle</h1>
+        </header>
+
+        <div class="gauges">
+          <figure class="gauge" data-gauge="sideways">
+            <div class="crosshair" aria-hidden="true">
+              <span class="line horizontal"></span>
+              <span class="line vertical"></span>
+              <span class="centre-ring"></span>
+              <span class="marker"></span>
+            </div>
+            <figcaption>Left · Right</figcaption>
+          </figure>
+
+          <figure class="gauge" data-gauge="forward">
+            <div class="crosshair" aria-hidden="true">
+              <span class="line horizontal"></span>
+              <span class="line vertical"></span>
+              <span class="centre-ring"></span>
+              <span class="marker"></span>
+            </div>
+            <figcaption>Forward · Back</figcaption>
+          </figure>
+        </div>
+
+        <div class="controls">
+          <button id="motion-button" type="button" hidden>
+            Enable motion
+          </button>
+          <p id="status" role="status">Use the arrow keys to try it</p>
+        </div>
+      </section>
+
+      <section class="game-panel" aria-label="Game area"></section>
+    </main>
+  </body>
+</html>
