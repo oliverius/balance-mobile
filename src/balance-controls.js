@@ -17,6 +17,7 @@ export class BalanceControls extends EventTarget {
     smoothing = 0.18,
     calibration = { x: 0, y: 0 },
     sensitivity = 1,
+    reverseLeftRight = true,
   } = {}) {
     super();
 
@@ -27,7 +28,10 @@ export class BalanceControls extends EventTarget {
       y: Number.isFinite(calibration.y) ? calibration.y : 0,
     };
     this.sensitivity = sensitivity;
+    this.reverseLeftRight = reverseLeftRight;
   }
+
+  reverseLeftRight;
 
   get sensitivity() {
     return this.#sensitivity;
@@ -195,7 +199,9 @@ export class BalanceControls extends EventTarget {
     const leftRight =
       this.#leftRight +
       (this.#clamp(
-        (-adjusted.x * this.sensitivity) / this.motionRange,
+        ((this.reverseLeftRight ? -adjusted.x : adjusted.x) *
+          this.sensitivity) /
+          this.motionRange,
       ) -
         this.#leftRight) *
         this.smoothing;

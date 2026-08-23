@@ -1,6 +1,9 @@
-import "./balance-sensor-element.js";
+import { BalanceSensorElement } from "./balance-sensor-element.js";
 import { CharacterElement } from "./character-element.js";
 import { BALANCE_EVENTS } from "./balance-controls.js";
+import { Settings } from "./settings.js";
+
+const settings = new Settings("oliverius.balancegame");
 
 const screen = document.querySelector(".screen");
 const gamePanel = document.querySelector(".game-panel");
@@ -13,6 +16,10 @@ const instructionsDialog = document.querySelector(".instructions-dialog");
 const closeInstructionsButton = document.querySelector(
   ".close-instructions-button",
 );
+const sensor = new BalanceSensorElement(settings);
+
+screen.prepend(sensor);
+restoreCharacterSelection();
 const character = new CharacterElement(selectedCharacterPath());
 
 gamePanel.append(character);
@@ -36,6 +43,7 @@ document.querySelectorAll('input[name="mode"]').forEach((option) => {
 document.querySelectorAll('input[name="character"]').forEach((option) => {
   option.addEventListener("change", () => {
     character.imagePath = selectedCharacterPath();
+    settings.character = option.value;
   });
 });
 
@@ -94,6 +102,14 @@ function updateCharacterPicker() {
 function selectedCharacterPath() {
   const selected = document.querySelector('input[name="character"]:checked');
   return `media/characters/${selected.value}.png`;
+}
+
+function restoreCharacterSelection() {
+  const savedCharacter = settings.character;
+  const option = document.querySelector(
+    `input[name="character"][value="${savedCharacter}"]`,
+  );
+  option.checked = true;
 }
 
 async function enterFullscreen() {

@@ -86,8 +86,8 @@ body {
 
 .character-option span {
   display: grid;
-  min-height: 52px;
-  padding: 10px;
+  min-height: 70px;
+  padding: 14px;
   color: #315f68;
   font-weight: 800;
   background: #edf3ef;
@@ -404,7 +404,16 @@ figcaption {
   gap: 8px;
 }
 
+.reverse-control {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(220px, 0.7fr) minmax(280px, 1.3fr);
+  gap: clamp(12px, 2vw, 24px);
+  align-items: center;
+}
+
 .calibration-control p,
+.reverse-control p,
 .setting-status {
   margin: 0;
   color: #526b72;
@@ -412,7 +421,8 @@ figcaption {
   line-height: 1.3;
 }
 
-.calibrate-button {
+.calibrate-button,
+.reverse-button {
   min-height: 54px;
   padding: 10px 22px;
   color: white;
@@ -424,6 +434,12 @@ figcaption {
   border-radius: 14px;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+.reverse-button[aria-pressed="false"] {
+  color: #315f68;
+  background: #e7eeeb;
+  box-shadow: inset 0 0 0 2px #78989d;
 }
 
 .sensitivity-control {
@@ -627,7 +643,16 @@ character-element {
     display: none;
   }
 
-  .calibrate-button {
+  .reverse-control {
+    grid-template-columns: minmax(190px, 0.7fr) minmax(260px, 1.3fr);
+  }
+
+  .reverse-control p {
+    font-size: 0.68rem;
+  }
+
+  .calibrate-button,
+  .reverse-button {
     min-height: 48px;
   }
 

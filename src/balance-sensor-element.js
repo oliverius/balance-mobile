@@ -1,10 +1,4 @@
 import { BALANCE_EVENTS, BalanceControls } from "./balance-controls.js";
-import {
-  loadCalibration,
-  loadSensitivity,
-  saveCalibration,
-  saveSensitivity,
-} from "./settings.js";
 
 // Every band occupies the full slider width. This gives coarse control over
 // the type of balance board, followed by fine control within that useful range.
@@ -15,9 +9,25 @@ const SENSITIVITY_RANGES = Object.freeze({
 });
 
 export class BalanceSensorElement extends HTMLElement {
+  constructor(settings) {
+    super();
+
+    if (!settings) {
+      throw new TypeError("BalanceSensorElement requires settings.");
+    }
+
+    this.#settings = settings;
+    this.#sensor = new BalanceControls({
+      calibration: settings.calibration,
+      sensitivity: settings.sensitivity,
+      reverseLeftRight: settings.reverseLeftRight,
+    });
+  }
+
   connectedCallback() {
     this.#render();
     this.#connectUi();
+    this.#updateReverseButton();
 
     this.#sensor.addEventListener(
       BALANCE_EVENTS.LEFT_RIGHT,
@@ -29,6 +39,7 @@ export class BalanceSensorElement extends HTMLElement {
     );
     this.#motionButton.addEventListener("click", this.#motionButtonListener);
     this.#calibrateButton.addEventListener("click", this.#calibrateListener);
+    this.#reverseButton.addEventListener("click", this.#reverseListener);
     this.#sensitivityInput.addEventListener(
       "input",
       this.#sensitivityInputListener,
@@ -71,6 +82,7 @@ export class BalanceSensorElement extends HTMLElement {
       "click",
       this.#calibrateListener,
     );
+    this.#reverseButton.removeEventListener("click", this.#reverseListener);
     this.#sensitivityInput.removeEventListener(
       "input",
       this.#sensitivityInputListener,
@@ -85,15 +97,14 @@ export class BalanceSensorElement extends HTMLElement {
     this.#sensor.destroy();
   }
 
-  #sensor = new BalanceControls({
-    calibration: loadCalibration(),
-    sensitivity: loadSensitivity(),
-  });
+  #settings;
+  #sensor;
   #sidewaysMarker;
   #forwardMarker;
   #motionButton;
   #status;
   #calibrateButton;
+  #reverseButton;
   #sensitivityInput;
   #sensitivityButtons;
   #settingStatus;
@@ -122,13 +133,19 @@ export class BalanceSensorElement extends HTMLElement {
     this.#calibrate("Current position is now the centre.");
   };
 
+  #reverseListener = () => {
+    this.#sensor.reverseLeftRight = !this.#sensor.reverseLeftRight;
+    this.#settings.reverseLeftRight = this.#sensor.reverseLeftRight;
+    this.#updateReverseButton();
+  };
+
   #sensitivityInputListener = (event) => {
     this.#sensor.sensitivity = Number(event.target.value);
     this.#settingStatus.textContent = "Sensitivity adjusted.";
   };
 
   #sensitivityChangeListener = () => {
-    saveSensitivity(this.#sensor.sensitivity);
+    this.#settings.sensitivity = this.#sensor.sensitivity;
     this.#calibrate("Sensitivity saved and current position calibrated.");
   };
 
@@ -148,7 +165,7 @@ export class BalanceSensorElement extends HTMLElement {
     this.#sensitivityInput.value = sensitivity.toFixed(1);
     this.#sensor.sensitivity = sensitivity;
     this.#updateSensitivityButtons(event.currentTarget.dataset.band);
-    saveSensitivity(this.#sensor.sensitivity);
+    this.#settings.sensitivity = this.#sensor.sensitivity;
     this.#calibrate("Sensitivity saved and current position calibrated.");
   };
 
@@ -203,6 +220,18 @@ export class BalanceSensorElement extends HTMLElement {
           <p>Place the phone in its normal resting position, then calibrate.</p>
         </div>
 
+        <div class="reverse-control">
+          <button
+            class="reverse-button"
+            type="button"
+            aria-pressed="true"
+          >Reverse left / right: On</button>
+          <p>
+            When on, lifting the phone's left side (pressing the right foot
+            down) moves the red marker and character to the right.
+          </p>
+        </div>
+
         <div class="sensitivity-control">
           <span id="sensitivity-label">Sensitivity</span>
           <div class="sensitivity-bands" role="group" aria-label="Sensitivity range">
@@ -249,6 +278,7 @@ export class BalanceSensorElement extends HTMLElement {
     this.#motionButton = this.querySelector(".motion-button");
     this.#status = this.querySelector(".status");
     this.#calibrateButton = this.querySelector(".calibrate-button");
+    this.#reverseButton = this.querySelector(".reverse-button");
     this.#sensitivityInput = this.querySelector(".sensitivity-input");
     this.#sensitivityButtons = this.querySelectorAll(".sensitivity-band");
     this.#settingStatus = this.querySelector(".setting-status");
@@ -279,6 +309,13 @@ export class BalanceSensorElement extends HTMLElement {
     });
   }
 
+  #updateReverseButton() {
+    const isReversed = this.#sensor.reverseLeftRight;
+    this.#reverseButton.setAttribute("aria-pressed", String(isReversed));
+    this.#reverseButton.textContent =
+      `Reverse left / right: ${isReversed ? "On" : "Off"}`;
+  }
+
   #calibrate(successMessage) {
     clearTimeout(this.#calibrationTimer);
     this.#calibrateButton.disabled = true;
@@ -298,7 +335,7 @@ export class BalanceSensorElement extends HTMLElement {
         return;
       }
 
-      saveCalibration(calibration);
+      this.#settings.calibration = calibration;
       this.#settingStatus.textContent = successMessage;
     }, 750);
   }
