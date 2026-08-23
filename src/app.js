@@ -1,6 +1,6 @@
 import "./balance-sensor-element.js";
 import "./balance-character-element.js";
-import { BALANCE_EVENTS } from "./balance-sensor.js";
+import { BALANCE_EVENTS } from "./balance-controls.js";
 
 const screen = document.querySelector(".screen");
 const character = document.querySelector("balance-character");

@@ -1,4 +1,4 @@
-import { BALANCE_EVENTS, BalanceSensor } from "./balance-sensor.js";
+import { BALANCE_EVENTS, BalanceControls } from "./balance-controls.js";
 
 export class BalanceSensorElement extends HTMLElement {
   connectedCallback() {
@@ -43,7 +43,7 @@ export class BalanceSensorElement extends HTMLElement {
     this.#sensor.destroy();
   }
 
-  #sensor = new BalanceSensor();
+  #sensor = new BalanceControls();
   #sidewaysMarker;
   #forwardMarker;
   #motionButton;

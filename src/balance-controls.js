@@ -3,7 +3,7 @@ export const BALANCE_EVENTS = Object.freeze({
   FORWARD_BACK: "forward-back",
 });
 
-export class BalanceSensor extends EventTarget {
+export class BalanceControls extends EventTarget {
   constructor({ motionRange = 3.5, smoothing = 0.18 } = {}) {
     super();
 
