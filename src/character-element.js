@@ -1,6 +1,7 @@
-export class BalanceCharacterElement extends HTMLElement {
-  static get observedAttributes() {
-    return ["image"];
+export class CharacterElement extends HTMLElement {
+  constructor(imagePath = "") {
+    super();
+    this.#imagePath = imagePath;
   }
 
   connectedCallback() {
@@ -9,10 +10,13 @@ export class BalanceCharacterElement extends HTMLElement {
     this.#updateTransform();
   }
 
-  attributeChangedCallback(name, oldValue, newValue) {
-    if (name === "image" && oldValue !== newValue) {
-      this.#updateImage();
-    }
+  get imagePath() {
+    return this.#imagePath;
+  }
+
+  set imagePath(value) {
+    this.#imagePath = value ?? "";
+    this.#updateImage();
   }
 
   get leftRight() {
@@ -35,6 +39,7 @@ export class BalanceCharacterElement extends HTMLElement {
 
   #leftRight = 0;
   #forwardBack = 0;
+  #imagePath;
   #image;
   #rendered = false;
 
@@ -46,7 +51,7 @@ export class BalanceCharacterElement extends HTMLElement {
     this.innerHTML = `
       <div class="character-stage">
         <div class="character-shadow" aria-hidden="true"></div>
-        <img class="character-image" alt="Game character" />
+        <img class="character-image" alt="Selected game character" />
       </div>
     `;
 
@@ -55,11 +60,9 @@ export class BalanceCharacterElement extends HTMLElement {
   }
 
   #updateImage() {
-    if (!this.#image) {
-      return;
+    if (this.#image) {
+      this.#image.src = this.#imagePath;
     }
-
-    this.#image.src = this.getAttribute("image") ?? "";
   }
 
   #updateTransform() {
@@ -77,4 +80,4 @@ export class BalanceCharacterElement extends HTMLElement {
   }
 }
 
-customElements.define("balance-character", BalanceCharacterElement);
+customElements.define("character-element", CharacterElement);

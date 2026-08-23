@@ -195,7 +195,7 @@ export class BalanceControls extends EventTarget {
     const leftRight =
       this.#leftRight +
       (this.#clamp(
-        (adjusted.x * this.sensitivity) / this.motionRange,
+        (-adjusted.x * this.sensitivity) / this.motionRange,
       ) -
         this.#leftRight) *
         this.smoothing;

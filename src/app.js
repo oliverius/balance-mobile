@@ -1,10 +1,11 @@
 import "./balance-sensor-element.js";
-import "./balance-character-element.js";
+import { CharacterElement } from "./character-element.js";
 import { BALANCE_EVENTS } from "./balance-controls.js";
 
 const screen = document.querySelector(".screen");
-const character = document.querySelector("balance-character");
+const gamePanel = document.querySelector(".game-panel");
 const menuScreen = document.querySelector(".menu-screen");
+const characterPicker = document.querySelector(".character-picker");
 const startButton = document.querySelector(".start-button");
 const menuButton = document.querySelector(".menu-button");
 const instructionsButton = document.querySelector(".instructions-button");
@@ -12,6 +13,9 @@ const instructionsDialog = document.querySelector(".instructions-dialog");
 const closeInstructionsButton = document.querySelector(
   ".close-instructions-button",
 );
+const character = new CharacterElement(selectedCharacterPath());
+
+gamePanel.append(character);
 
 screen.addEventListener(BALANCE_EVENTS.LEFT_RIGHT, (event) => {
   character.leftRight = event.detail.value;
@@ -23,6 +27,16 @@ screen.addEventListener(BALANCE_EVENTS.FORWARD_BACK, (event) => {
 
 startButton.addEventListener("click", () => {
   startActivity();
+});
+
+document.querySelectorAll('input[name="mode"]').forEach((option) => {
+  option.addEventListener("change", updateCharacterPicker);
+});
+
+document.querySelectorAll('input[name="character"]').forEach((option) => {
+  option.addEventListener("change", () => {
+    character.imagePath = selectedCharacterPath();
+  });
 });
 
 menuButton.addEventListener("click", () => {
@@ -70,6 +84,16 @@ function showMenu() {
   if (globalThis.screen.orientation?.unlock) {
     globalThis.screen.orientation.unlock();
   }
+}
+
+function updateCharacterPicker() {
+  const selectedMode = document.querySelector('input[name="mode"]:checked');
+  characterPicker.hidden = selectedMode.value !== "game";
+}
+
+function selectedCharacterPath() {
+  const selected = document.querySelector('input[name="character"]:checked');
+  return `media/characters/${selected.value}.png`;
 }
 
 async function enterFullscreen() {
