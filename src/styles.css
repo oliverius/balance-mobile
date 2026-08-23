@@ -392,6 +392,12 @@ figcaption {
   display: none;
 }
 
+.configuration-mode ski-run-element,
+.character-balance-game ski-run-element,
+.ski-run-game character-element {
+  display: none;
+}
+
 .game-mode .configuration-controls {
   display: none;
 }
@@ -539,6 +545,20 @@ character-element {
   min-height: 0;
   place-items: center;
   perspective: 700px;
+}
+
+ski-run-element {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: #b9daf2;
+}
+
+ski-run-element canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .character-stage {

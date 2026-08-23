@@ -2,6 +2,7 @@ import { BalanceSensorElement } from "./balance-sensor-element.js";
 import { CharacterElement } from "./character-element.js";
 import { BALANCE_EVENTS } from "./balance-controls.js";
 import { Settings } from "./settings.js";
+import { SkiRunElement } from "./ski-run-element.js";
 
 const settings = new Settings("oliverius.balancegame");
 
@@ -25,16 +26,19 @@ gamePanel.prepend(sensor.configurationControls);
 restoreGameSelection();
 restoreCharacterSelection();
 const character = new CharacterElement(selectedCharacterPath());
+const skiRun = new SkiRunElement();
 
-gamePanel.append(character);
+gamePanel.append(character, skiRun);
 updateBackdrop();
 
 screen.addEventListener(BALANCE_EVENTS.LEFT_RIGHT, (event) => {
   character.leftRight = event.detail.value;
+  skiRun.leftRight = event.detail.value;
 });
 
 screen.addEventListener(BALANCE_EVENTS.FORWARD_BACK, (event) => {
   character.forwardBack = event.detail.value;
+  skiRun.forwardBack = event.detail.value;
 });
 
 startButton.addEventListener("click", () => {
@@ -49,6 +53,7 @@ document.querySelectorAll('input[name="game"]').forEach((option) => {
   option.addEventListener("change", () => {
     settings.game = option.value;
     updateCharacterPicker();
+    updateBackdrop();
   });
 });
 
@@ -90,6 +95,15 @@ document.addEventListener("webkitfullscreenchange", () => {
 async function startActivity(mode) {
   screen.classList.toggle("configuration-mode", mode === "configuration");
   screen.classList.toggle("game-mode", mode === "game");
+  screen.classList.toggle(
+    "character-balance-game",
+    mode === "game" && settings.game === "character-balance",
+  );
+  screen.classList.toggle(
+    "ski-run-game",
+    mode === "game" && settings.game === "ski-run",
+  );
+  skiRun.active = mode === "game" && settings.game === "ski-run";
   menuScreen.hidden = true;
   screen.hidden = false;
 
@@ -97,6 +111,7 @@ async function startActivity(mode) {
 }
 
 function showMenu() {
+  skiRun.active = false;
   screen.hidden = true;
   menuScreen.hidden = false;
 
@@ -114,8 +129,11 @@ function selectedCharacterPath() {
 }
 
 function updateBackdrop() {
-  const path = settings.selectedCharacter.backdropPath;
-  gamePanel.style.setProperty("--game-backdrop", `url("${path}")`);
+  const path =
+    settings.game === "character-balance"
+      ? `url("${settings.selectedCharacter.backdropPath}")`
+      : "none";
+  gamePanel.style.setProperty("--game-backdrop", path);
 }
 
 function restoreCharacterSelection() {

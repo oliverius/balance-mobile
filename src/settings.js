@@ -30,6 +30,7 @@ export class Settings {
           },
         },
       },
+      "ski-run": {},
     },
   };
 
@@ -95,7 +96,9 @@ export class Settings {
   }
 
   get selectedCharacter() {
-    return this.#selectedGame.characters[this.character];
+    return Settings.#configuration.games["character-balance"].characters[
+      this.character
+    ];
   }
 
   get reverseLeftRight() {
@@ -112,16 +115,15 @@ export class Settings {
   #storageKey;
   #storage;
 
-  get #selectedGame() {
-    return Settings.#configuration.games[this.game];
-  }
-
   #hasGame(id) {
     return Object.hasOwn(Settings.#configuration.games, id);
   }
 
   #hasCharacter(id) {
-    return Object.hasOwn(this.#selectedGame.characters, id);
+    return Object.hasOwn(
+      Settings.#configuration.games["character-balance"].characters,
+      id,
+    );
   }
 
   #load() {
