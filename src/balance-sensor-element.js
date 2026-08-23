@@ -1,4 +1,10 @@
 import { BALANCE_EVENTS, BalanceControls } from "./balance-controls.js";
+import {
+  loadCalibration,
+  loadSensitivity,
+  saveCalibration,
+  saveSensitivity,
+} from "./settings.js";
 
 export class BalanceSensorElement extends HTMLElement {
   connectedCallback() {
@@ -14,6 +20,15 @@ export class BalanceSensorElement extends HTMLElement {
       this.#forwardBackListener,
     );
     this.#motionButton.addEventListener("click", this.#motionButtonListener);
+    this.#calibrateButton.addEventListener("click", this.#calibrateListener);
+    this.#sensitivityInput.addEventListener(
+      "input",
+      this.#sensitivityInputListener,
+    );
+    this.#sensitivityInput.addEventListener(
+      "change",
+      this.#sensitivityChangeListener,
+    );
 
     this.#sensor.startKeyboardSimulation();
 
@@ -40,14 +55,32 @@ export class BalanceSensorElement extends HTMLElement {
       "click",
       this.#motionButtonListener,
     );
+    this.#calibrateButton.removeEventListener(
+      "click",
+      this.#calibrateListener,
+    );
+    this.#sensitivityInput.removeEventListener(
+      "input",
+      this.#sensitivityInputListener,
+    );
+    this.#sensitivityInput.removeEventListener(
+      "change",
+      this.#sensitivityChangeListener,
+    );
     this.#sensor.destroy();
   }
 
-  #sensor = new BalanceControls();
+  #sensor = new BalanceControls({
+    calibration: loadCalibration(),
+    sensitivity: loadSensitivity(),
+  });
   #sidewaysMarker;
   #forwardMarker;
   #motionButton;
   #status;
+  #calibrateButton;
+  #sensitivityInput;
+  #settingStatus;
   #rendered = false;
 
   #leftRightListener = (event) => {
@@ -66,6 +99,21 @@ export class BalanceSensorElement extends HTMLElement {
 
   #motionButtonListener = () => {
     this.#enableMotion();
+  };
+
+  #calibrateListener = () => {
+    this.#calibrate("Current position is now the centre.");
+  };
+
+  #sensitivityInputListener = (event) => {
+    this.#sensor.sensitivity = Number(event.target.value);
+    this.#settingStatus.textContent =
+      `Sensitivity: ${event.target.value}`;
+  };
+
+  #sensitivityChangeListener = () => {
+    saveSensitivity(this.#sensor.sensitivity);
+    this.#calibrate("Sensitivity saved and current position calibrated.");
   };
 
   #render() {
@@ -109,6 +157,30 @@ export class BalanceSensorElement extends HTMLElement {
         </button>
         <p class="status" role="status">Use the arrow keys to try it</p>
       </div>
+
+      <section class="practice-controls" aria-label="Practice settings">
+        <div class="calibration-control">
+          <button class="calibrate-button" type="button">Calibrate</button>
+          <p>Place the phone in its normal resting position, then calibrate.</p>
+        </div>
+
+        <label class="sensitivity-control">
+          <span>Sensitivity</span>
+          <input
+            class="sensitivity-input"
+            type="range"
+            min="0.5"
+            max="4"
+            step="0.1"
+            value="${this.#sensor.sensitivity}"
+          />
+          <span class="sensitivity-labels" aria-hidden="true">
+            <span>Gentle</span>
+            <span>Responsive</span>
+          </span>
+        </label>
+        <p class="setting-status" role="status"></p>
+      </section>
     `;
     this.#rendered = true;
   }
@@ -122,6 +194,22 @@ export class BalanceSensorElement extends HTMLElement {
     );
     this.#motionButton = this.querySelector(".motion-button");
     this.#status = this.querySelector(".status");
+    this.#calibrateButton = this.querySelector(".calibrate-button");
+    this.#sensitivityInput = this.querySelector(".sensitivity-input");
+    this.#settingStatus = this.querySelector(".setting-status");
+  }
+
+  #calibrate(successMessage) {
+    const calibration = this.#sensor.calibrate();
+
+    if (!calibration) {
+      this.#settingStatus.textContent =
+        "Move the phone once before calibrating.";
+      return;
+    }
+
+    saveCalibration(calibration);
+    this.#settingStatus.textContent = successMessage;
   }
 
   async #enableMotion() {

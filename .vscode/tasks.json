@@ -1,0 +1,47 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Serve Balance Game",
+      "dependsOrder": "sequence",
+      "dependsOn": ["Start Balance Game server", "Open Balance Game"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Start Balance Game server",
+      "type": "shell",
+      "command": "python",
+      "args": ["-m", "http.server", "8000", "--directory", "src"],
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "balance-game-server",
+        "pattern": {
+          "regexp": "^(.*)$",
+          "message": 1
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".*",
+          "endsPattern": "Serving HTTP on.*"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "hide": true
+    },
+    {
+      "label": "Open Balance Game",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-Command",
+        "Start-Process 'http://localhost:8000'"
+      ],
+      "problemMatcher": [],
+      "hide": true
+    }
+  ]
+}

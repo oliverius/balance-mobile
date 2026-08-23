@@ -4,11 +4,43 @@ export const BALANCE_EVENTS = Object.freeze({
 });
 
 export class BalanceControls extends EventTarget {
-  constructor({ motionRange = 3.5, smoothing = 0.18 } = {}) {
+  constructor({
+    motionRange = 3.5,
+    smoothing = 0.18,
+    calibration = { x: 0, y: 0 },
+    sensitivity = 1,
+  } = {}) {
     super();
 
     this.motionRange = motionRange;
     this.smoothing = smoothing;
+    this.calibration = {
+      x: Number.isFinite(calibration.x) ? calibration.x : 0,
+      y: Number.isFinite(calibration.y) ? calibration.y : 0,
+    };
+    this.sensitivity = sensitivity;
+  }
+
+  get sensitivity() {
+    return this.#sensitivity;
+  }
+
+  set sensitivity(value) {
+    this.#sensitivity = this.#clamp(Number(value) || 1, 0.5, 4);
+  }
+
+  calibrate() {
+    if (!this.#latestAcceleration) {
+      return null;
+    }
+
+    this.calibration = { ...this.#latestAcceleration };
+    this.#leftRight = 0;
+    this.#forwardBack = 0;
+    this.#setLeftRight(0, "motion", true);
+    this.#setForwardBack(0, "motion", true);
+
+    return this.calibration;
   }
 
   get motionAvailable() {
@@ -95,6 +127,8 @@ export class BalanceControls extends EventTarget {
   #motionStarted = false;
   #keyboardStarted = false;
   #animationFrame = null;
+  #latestAcceleration = null;
+  #sensitivity = 1;
   #motionListener = (event) => {
     this.#handleMotion(event);
   };
@@ -115,14 +149,28 @@ export class BalanceControls extends EventTarget {
       return;
     }
 
-    const adjusted = this.#orientationAdjusted(acceleration);
+    this.#latestAcceleration = {
+      x: acceleration.x ?? 0,
+      y: acceleration.y ?? 0,
+    };
+
+    const adjusted = this.#orientationAdjusted({
+      x: this.#latestAcceleration.x - this.calibration.x,
+      y: this.#latestAcceleration.y - this.calibration.y,
+    });
     const leftRight =
       this.#leftRight +
-      (this.#clamp(adjusted.x / this.motionRange) - this.#leftRight) *
+      (this.#clamp(
+        (adjusted.x * this.sensitivity) / this.motionRange,
+      ) -
+        this.#leftRight) *
         this.smoothing;
     const forwardBack =
       this.#forwardBack +
-      (this.#clamp(adjusted.y / this.motionRange) - this.#forwardBack) *
+      (this.#clamp(
+        (adjusted.y * this.sensitivity) / this.motionRange,
+      ) -
+        this.#forwardBack) *
         this.smoothing;
 
     this.#setLeftRight(leftRight, "motion");
@@ -187,8 +235,8 @@ export class BalanceControls extends EventTarget {
     this.#animationFrame = requestAnimationFrame(this.#keyboardFrame);
   }
 
-  #setLeftRight(value, source) {
-    if (value === this.#leftRight) {
+  #setLeftRight(value, source, force = false) {
+    if (!force && value === this.#leftRight) {
       return;
     }
 
@@ -200,8 +248,8 @@ export class BalanceControls extends EventTarget {
     );
   }
 
-  #setForwardBack(value, source) {
-    if (value === this.#forwardBack) {
+  #setForwardBack(value, source, force = false) {
+    if (!force && value === this.#forwardBack) {
       return;
     }
 
