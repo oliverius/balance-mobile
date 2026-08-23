@@ -9,18 +9,18 @@ export class Settings {
     characters: {
       claudia: {
         id: "claudia",
-        imagePath: "media/characters/claudia.png",
-        backdropPath: "media/backdrops/claudia-backdrop.jpg",
+        imagePath: "media/character-balance/characters/claudia.png",
+        backdropPath: "media/character-balance/backdrops/claudia-backdrop.jpg",
       },
       taylor: {
         id: "taylor",
-        imagePath: "media/characters/taylor.png",
-        backdropPath: "media/backdrops/taylor-backdrop.jpg",
+        imagePath: "media/character-balance/characters/taylor.png",
+        backdropPath: "media/character-balance/backdrops/taylor-backdrop.jpg",
       },
       olivia: {
         id: "olivia",
-        imagePath: "media/characters/olivia.png",
-        backdropPath: "media/backdrops/olivia-backdrop.jpg",
+        imagePath: "media/character-balance/characters/olivia.png",
+        backdropPath: "media/character-balance/backdrops/olivia-backdrop.jpg",
       },
     },
   };
