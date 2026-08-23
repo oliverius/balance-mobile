@@ -15,6 +15,21 @@ The current prototype divides the display into two areas:
 
 Arrow keys simulate sensor movement when testing on a desktop computer.
 
+## Adjust the motion controls
+
+Place the phone in its normal resting position, tap **Calibrate**, then release
+the phone and hold it still while the centre is measured.
+
+Choose a sensitivity range to suit the amount of tilt produced by the setup:
+
+- **Low** for a platform with larger, more noticeable movement.
+- **Medium** for moderate movement.
+- **High** for very small movements, such as a firm or lightly compressible
+  platform.
+
+The slider provides the full adjustment range within the selected level. Start
+gently and increase the sensitivity only as needed.
+
 This is designed as a supervised activity, with an adult close enough to provide support if the player loses balance. It is not a medical device or a replacement for professional advice.
 
 ## Run locally

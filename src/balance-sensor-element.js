@@ -6,6 +6,14 @@ import {
   saveSensitivity,
 } from "./settings.js";
 
+// Every band occupies the full slider width. This gives coarse control over
+// the type of balance board, followed by fine control within that useful range.
+const SENSITIVITY_RANGES = Object.freeze({
+  low: { min: 1, max: 10 },
+  medium: { min: 11, max: 20 },
+  high: { min: 21, max: 30 },
+});
+
 export class BalanceSensorElement extends HTMLElement {
   connectedCallback() {
     this.#render();
@@ -29,6 +37,9 @@ export class BalanceSensorElement extends HTMLElement {
       "change",
       this.#sensitivityChangeListener,
     );
+    this.#sensitivityButtons.forEach((button) => {
+      button.addEventListener("click", this.#sensitivityBandListener);
+    });
 
     this.#sensor.startKeyboardSimulation();
 
@@ -43,6 +54,7 @@ export class BalanceSensorElement extends HTMLElement {
   }
 
   disconnectedCallback() {
+    clearTimeout(this.#calibrationTimer);
     this.#sensor.removeEventListener(
       BALANCE_EVENTS.LEFT_RIGHT,
       this.#leftRightListener,
@@ -67,6 +79,9 @@ export class BalanceSensorElement extends HTMLElement {
       "change",
       this.#sensitivityChangeListener,
     );
+    this.#sensitivityButtons.forEach((button) => {
+      button.removeEventListener("click", this.#sensitivityBandListener);
+    });
     this.#sensor.destroy();
   }
 
@@ -80,7 +95,9 @@ export class BalanceSensorElement extends HTMLElement {
   #status;
   #calibrateButton;
   #sensitivityInput;
+  #sensitivityButtons;
   #settingStatus;
+  #calibrationTimer = null;
   #rendered = false;
 
   #leftRightListener = (event) => {
@@ -107,11 +124,30 @@ export class BalanceSensorElement extends HTMLElement {
 
   #sensitivityInputListener = (event) => {
     this.#sensor.sensitivity = Number(event.target.value);
-    this.#settingStatus.textContent =
-      `Sensitivity: ${event.target.value}`;
+    this.#settingStatus.textContent = "Sensitivity adjusted.";
   };
 
   #sensitivityChangeListener = () => {
+    saveSensitivity(this.#sensor.sensitivity);
+    this.#calibrate("Sensitivity saved and current position calibrated.");
+  };
+
+  #sensitivityBandListener = (event) => {
+    const currentRange = this.#activeSensitivityRange();
+    const nextRange = SENSITIVITY_RANGES[event.currentTarget.dataset.band];
+    const position =
+      (this.#sensor.sensitivity - currentRange.min) /
+      (currentRange.max - currentRange.min);
+    const sensitivity =
+      nextRange.min + position * (nextRange.max - nextRange.min);
+
+    // Retain the thumb's relative position so changing bands changes scale,
+    // rather than unexpectedly jumping from gentle to responsive within it.
+    this.#sensitivityInput.min = nextRange.min;
+    this.#sensitivityInput.max = nextRange.max;
+    this.#sensitivityInput.value = sensitivity.toFixed(1);
+    this.#sensor.sensitivity = sensitivity;
+    this.#updateSensitivityButtons(event.currentTarget.dataset.band);
     saveSensitivity(this.#sensor.sensitivity);
     this.#calibrate("Sensitivity saved and current position calibrated.");
   };
@@ -123,6 +159,9 @@ export class BalanceSensorElement extends HTMLElement {
 
     this.classList.add("balance-panel");
     this.setAttribute("aria-label", "Balance feedback");
+    const activeBand = this.#activeSensitivityBand();
+    const activeRange = SENSITIVITY_RANGES[activeBand];
+
     this.innerHTML = `
       <header>
         <p class="eyebrow">Balance</p>
@@ -164,21 +203,36 @@ export class BalanceSensorElement extends HTMLElement {
           <p>Place the phone in its normal resting position, then calibrate.</p>
         </div>
 
-        <label class="sensitivity-control">
-          <span>Sensitivity</span>
+        <div class="sensitivity-control">
+          <span id="sensitivity-label">Sensitivity</span>
+          <div class="sensitivity-bands" role="group" aria-label="Sensitivity range">
+            ${Object.keys(SENSITIVITY_RANGES)
+              .map(
+                (band) => `
+                  <button
+                    class="sensitivity-band"
+                    type="button"
+                    data-band="${band}"
+                    aria-pressed="${band === activeBand}"
+                  >${band[0].toUpperCase() + band.slice(1)}</button>
+                `,
+              )
+              .join("")}
+          </div>
           <input
             class="sensitivity-input"
             type="range"
-            min="0.5"
-            max="4"
+            min="${activeRange.min}"
+            max="${activeRange.max}"
             step="0.1"
             value="${this.#sensor.sensitivity}"
+            aria-labelledby="sensitivity-label"
           />
           <span class="sensitivity-labels" aria-hidden="true">
             <span>Gentle</span>
             <span>Responsive</span>
           </span>
-        </label>
+        </div>
         <p class="setting-status" role="status"></p>
       </section>
     `;
@@ -196,20 +250,57 @@ export class BalanceSensorElement extends HTMLElement {
     this.#status = this.querySelector(".status");
     this.#calibrateButton = this.querySelector(".calibrate-button");
     this.#sensitivityInput = this.querySelector(".sensitivity-input");
+    this.#sensitivityButtons = this.querySelectorAll(".sensitivity-band");
     this.#settingStatus = this.querySelector(".setting-status");
   }
 
-  #calibrate(successMessage) {
-    const calibration = this.#sensor.calibrate();
-
-    if (!calibration) {
-      this.#settingStatus.textContent =
-        "Move the phone once before calibrating.";
-      return;
+  #activeSensitivityBand() {
+    if (this.#sensor.sensitivity >= SENSITIVITY_RANGES.high.min) {
+      return "high";
     }
 
-    saveCalibration(calibration);
-    this.#settingStatus.textContent = successMessage;
+    if (this.#sensor.sensitivity >= SENSITIVITY_RANGES.medium.min) {
+      return "medium";
+    }
+
+    return "low";
+  }
+
+  #activeSensitivityRange() {
+    return SENSITIVITY_RANGES[this.#activeSensitivityBand()];
+  }
+
+  #updateSensitivityButtons(activeBand) {
+    this.#sensitivityButtons.forEach((button) => {
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.band === activeBand),
+      );
+    });
+  }
+
+  #calibrate(successMessage) {
+    clearTimeout(this.#calibrationTimer);
+    this.#calibrateButton.disabled = true;
+    this.#settingStatus.textContent = "Release the phone and hold still";
+
+    // Pressing the on-screen button tilts the phone when it rests on foam. Wait
+    // until the finger is released and fresh, settled readings fill the rolling
+    // calibration window before choosing the new centre.
+    this.#calibrationTimer = setTimeout(() => {
+      const calibration = this.#sensor.calibrate();
+      this.#calibrateButton.disabled = false;
+      this.#calibrationTimer = null;
+
+      if (!calibration) {
+        this.#settingStatus.textContent =
+          "Move the phone once before calibrating.";
+        return;
+      }
+
+      saveCalibration(calibration);
+      this.#settingStatus.textContent = successMessage;
+    }, 750);
   }
 
   async #enableMotion() {

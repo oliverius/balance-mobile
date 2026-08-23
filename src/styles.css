@@ -388,9 +388,34 @@ figcaption {
 
 .sensitivity-control {
   display: grid;
-  gap: 5px;
+  gap: 8px;
   color: #315f68;
   font-weight: 800;
+}
+
+.sensitivity-bands {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.sensitivity-band {
+  min-height: 38px;
+  padding: 6px 10px;
+  color: #526b72;
+  font: inherit;
+  font-size: 0.82rem;
+  background: #e7eeeb;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.sensitivity-band[aria-pressed="true"] {
+  color: white;
+  background: #477b70;
+  border-color: #315f68;
 }
 
 .sensitivity-input {

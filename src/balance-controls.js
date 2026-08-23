@@ -3,6 +3,14 @@ export const BALANCE_EVENTS = Object.freeze({
   FORWARD_BACK: "forward-back",
 });
 
+// Keep roughly half a second of readings at the usual 60 Hz sensor rate. This
+// is long enough to reject a brief wobble without making calibration feel slow.
+const CALIBRATION_SAMPLE_COUNT = 30;
+
+// Acceleration is measured in m/s². Differences this small are normally sensor
+// noise or foam settling, rather than an intentional change of resting position.
+const CALIBRATION_DEADBAND = 0.03;
+
 export class BalanceControls extends EventTarget {
   constructor({
     motionRange = 3.5,
@@ -26,15 +34,33 @@ export class BalanceControls extends EventTarget {
   }
 
   set sensitivity(value) {
-    this.#sensitivity = this.#clamp(Number(value) || 1, 0.5, 4);
+    this.#sensitivity = this.#clamp(Number(value) || 1, 1, 30);
   }
 
   calibrate() {
-    if (!this.#latestAcceleration) {
+    if (this.#recentAccelerations.length === 0) {
       return null;
     }
 
-    this.calibration = { ...this.#latestAcceleration };
+    const measuredCalibration = {
+      x: this.#medianRecentAcceleration("x"),
+      y: this.#medianRecentAcceleration("y"),
+    };
+
+    // Motion sensors fluctuate slightly even while the phone is stationary,
+    // especially while foam is settling. Keep an existing centre when the
+    // newly measured value is only sensor noise, so recalibrating in the same
+    // position produces the same persisted result.
+    this.calibration = {
+      x: this.#stableCalibrationValue(
+        this.calibration.x,
+        measuredCalibration.x,
+      ),
+      y: this.#stableCalibrationValue(
+        this.calibration.y,
+        measuredCalibration.y,
+      ),
+    };
     this.#leftRight = 0;
     this.#forwardBack = 0;
     this.#setLeftRight(0, "motion", true);
@@ -128,6 +154,7 @@ export class BalanceControls extends EventTarget {
   #keyboardStarted = false;
   #animationFrame = null;
   #latestAcceleration = null;
+  #recentAccelerations = [];
   #sensitivity = 1;
   #motionListener = (event) => {
     this.#handleMotion(event);
@@ -153,6 +180,13 @@ export class BalanceControls extends EventTarget {
       x: acceleration.x ?? 0,
       y: acceleration.y ?? 0,
     };
+    this.#recentAccelerations.push(this.#latestAcceleration);
+
+    // A bounded rolling window lets calibration consider recent stability while
+    // avoiding stale readings from an earlier phone position.
+    if (this.#recentAccelerations.length > CALIBRATION_SAMPLE_COUNT) {
+      this.#recentAccelerations.shift();
+    }
 
     const adjusted = this.#orientationAdjusted({
       x: this.#latestAcceleration.x - this.calibration.x,
@@ -289,6 +323,27 @@ export class BalanceControls extends EventTarget {
     }
 
     return nextValue;
+  }
+
+  #medianRecentAcceleration(axis) {
+    // The median is deliberately used instead of the mean: one large reading
+    // caused by touching the screen cannot pull the chosen centre towards it.
+    const values = this.#recentAccelerations
+      .map((acceleration) => acceleration[axis])
+      .sort((a, b) => a - b);
+    const middle = Math.floor(values.length / 2);
+
+    if (values.length % 2 === 0) {
+      return (values[middle - 1] + values[middle]) / 2;
+    }
+
+    return values[middle];
+  }
+
+  #stableCalibrationValue(current, measured) {
+    return Math.abs(measured - current) <= CALIBRATION_DEADBAND
+      ? current
+      : measured;
   }
 
   #clamp(value, min = -1, max = 1) {
