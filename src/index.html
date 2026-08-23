@@ -20,8 +20,8 @@
         <fieldset class="mode-picker">
           <legend>Activity</legend>
           <label class="mode-option">
-            <input type="radio" name="mode" value="practice" checked />
-            <span>Practice</span>
+            <input type="radio" name="mode" value="configuration" checked />
+            <span>Configuration</span>
           </label>
           <label class="mode-option">
             <input type="radio" name="mode" value="game" />
@@ -32,15 +32,20 @@
         <fieldset class="character-picker" hidden>
           <legend>Character</legend>
           <label class="character-option">
-            <input type="radio" name="character" value="claudia" checked />
+            <input
+              type="radio"
+              name="character"
+              data-character="claudia"
+              checked
+            />
             <span>Claudia</span>
           </label>
           <label class="character-option">
-            <input type="radio" name="character" value="taylor" />
+            <input type="radio" name="character" data-character="taylor" />
             <span>Taylor</span>
           </label>
           <label class="character-option">
-            <input type="radio" name="character" value="olivia" />
+            <input type="radio" name="character" data-character="olivia" />
             <span>Olivia</span>
           </label>
         </fieldset>
@@ -64,7 +69,7 @@
         <h2 id="instructions-title">Instructions</h2>
         <ol>
           <li>Place the phone securely at the front of the foam board.</li>
-          <li>Choose Practice or Game, then press Start.</li>
+          <li>Choose Configuration or Game, then press Start.</li>
           <li>Allow motion access if the phone asks for permission.</li>
           <li>Shift your weight gently and watch the movement on screen.</li>
         </ol>

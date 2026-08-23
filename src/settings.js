@@ -1,6 +1,30 @@
-const CHARACTER_NAMES = new Set(["claudia", "taylor", "olivia"]);
-
 export class Settings {
+  static #configuration = {
+    defaults: {
+      calibration: { x: 0, y: 0 },
+      sensitivity: 1,
+      character: "claudia",
+      reverseLeftRight: true,
+    },
+    characters: {
+      claudia: {
+        id: "claudia",
+        imagePath: "media/characters/claudia.png",
+        backdropPath: "media/backdrops/claudia-backdrop.jpg",
+      },
+      taylor: {
+        id: "taylor",
+        imagePath: "media/characters/taylor.png",
+        backdropPath: "media/backdrops/taylor-backdrop.jpg",
+      },
+      olivia: {
+        id: "olivia",
+        imagePath: "media/characters/olivia.png",
+        backdropPath: "media/backdrops/olivia-backdrop.jpg",
+      },
+    },
+  };
+
   constructor(storageKey, storage = localStorage) {
     if (!storageKey) {
       throw new TypeError("Settings requires a storage key.");
@@ -16,7 +40,7 @@ export class Settings {
       Number.isFinite(calibration.x) &&
       Number.isFinite(calibration.y)
       ? calibration
-      : { x: 0, y: 0 };
+      : { ...Settings.#configuration.defaults.calibration };
   }
 
   set calibration(value) {
@@ -27,7 +51,9 @@ export class Settings {
 
   get sensitivity() {
     const value = this.#load().sensitivity;
-    return Number.isFinite(value) ? value : 1;
+    return Number.isFinite(value)
+      ? value
+      : Settings.#configuration.defaults.sensitivity;
   }
 
   set sensitivity(value) {
@@ -38,18 +64,26 @@ export class Settings {
 
   get character() {
     const value = this.#load().character;
-    return CHARACTER_NAMES.has(value) ? value : "claudia";
+    return this.#hasCharacter(value)
+      ? value
+      : Settings.#configuration.defaults.character;
   }
 
   set character(value) {
-    if (CHARACTER_NAMES.has(value)) {
+    if (this.#hasCharacter(value)) {
       this.#save({ character: value });
     }
   }
 
+  get selectedCharacter() {
+    return Settings.#configuration.characters[this.character];
+  }
+
   get reverseLeftRight() {
     const value = this.#load().reverseLeftRight;
-    return typeof value === "boolean" ? value : true;
+    return typeof value === "boolean"
+      ? value
+      : Settings.#configuration.defaults.reverseLeftRight;
   }
 
   set reverseLeftRight(value) {
@@ -58,6 +92,10 @@ export class Settings {
 
   #storageKey;
   #storage;
+
+  #hasCharacter(id) {
+    return Object.hasOwn(Settings.#configuration.characters, id);
+  }
 
   #load() {
     try {

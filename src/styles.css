@@ -186,20 +186,20 @@ body {
   background: #fff;
 }
 
-.screen.practice-mode {
+.screen.configuration-mode {
   grid-template-columns: 1fr;
 }
 
-.screen.practice-mode .game-panel {
+.screen.configuration-mode .game-panel {
   display: none;
 }
 
-.screen.practice-mode .balance-panel {
+.screen.configuration-mode .balance-panel {
   border-right: 0;
 }
 
-.screen.practice-mode .crosshair {
-  width: min(34vh, 280px);
+.screen.configuration-mode .crosshair {
+  width: min(44vh, 300px);
 }
 
 .menu-button {
@@ -288,8 +288,9 @@ h1 {
 }
 
 .gauges {
-  display: flex;
-  justify-content: space-evenly;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 300px));
+  justify-content: center;
   gap: clamp(14px, 2vw, 28px);
 }
 
@@ -384,7 +385,7 @@ figcaption {
   font-size: 0.78rem;
 }
 
-.practice-controls {
+.configuration-controls {
   display: grid;
   grid-template-columns: minmax(180px, 0.7fr) minmax(260px, 1.3fr);
   gap: clamp(14px, 3vw, 32px);
@@ -395,7 +396,7 @@ figcaption {
   border-radius: 20px;
 }
 
-.game-mode .practice-controls {
+.game-mode .configuration-controls {
   display: none;
 }
 
@@ -422,8 +423,8 @@ figcaption {
 }
 
 .calibrate-button,
-.reverse-button {
-  min-height: 54px;
+.direction-button {
+  min-height: 70px;
   padding: 10px 22px;
   color: white;
   font: inherit;
@@ -436,7 +437,13 @@ figcaption {
   touch-action: manipulation;
 }
 
-.reverse-button[aria-pressed="false"] {
+.direction-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.direction-button[aria-pressed="false"] {
   color: #315f68;
   background: #e7eeeb;
   box-shadow: inset 0 0 0 2px #78989d;
@@ -456,8 +463,8 @@ figcaption {
 }
 
 .sensitivity-band {
-  min-height: 38px;
-  padding: 6px 10px;
+  min-height: 70px;
+  padding: 14px;
   color: #526b72;
   font: inherit;
   font-size: 0.82rem;
@@ -635,7 +642,7 @@ character-element {
     min-height: 34px;
   }
 
-  .practice-controls {
+  .configuration-controls {
     grid-template-columns: minmax(150px, 0.6fr) minmax(240px, 1.4fr);
     gap: 12px;
     padding: 10px 14px;
@@ -654,7 +661,8 @@ character-element {
   }
 
   .calibrate-button,
-  .reverse-button {
+  .direction-button,
+  .sensitivity-band {
     min-height: 48px;
   }
 
@@ -677,8 +685,21 @@ character-element {
     grid-template-rows: auto minmax(45vh, 1fr);
   }
 
-  .screen.practice-mode {
+  .screen.configuration-mode {
     grid-template-rows: 1fr;
+  }
+
+  .screen.configuration-mode .gauges {
+    grid-template-columns: 1fr;
+  }
+
+  .screen.configuration-mode .crosshair {
+    width: min(54vw, 240px);
+  }
+
+  .configuration-controls,
+  .reverse-control {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .balance-panel {

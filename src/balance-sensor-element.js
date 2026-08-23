@@ -27,7 +27,7 @@ export class BalanceSensorElement extends HTMLElement {
   connectedCallback() {
     this.#render();
     this.#connectUi();
-    this.#updateReverseButton();
+    this.#updateReverseButtons();
 
     this.#sensor.addEventListener(
       BALANCE_EVENTS.LEFT_RIGHT,
@@ -39,7 +39,9 @@ export class BalanceSensorElement extends HTMLElement {
     );
     this.#motionButton.addEventListener("click", this.#motionButtonListener);
     this.#calibrateButton.addEventListener("click", this.#calibrateListener);
-    this.#reverseButton.addEventListener("click", this.#reverseListener);
+    this.#reverseButtons.forEach((button) => {
+      button.addEventListener("click", this.#reverseListener);
+    });
     this.#sensitivityInput.addEventListener(
       "input",
       this.#sensitivityInputListener,
@@ -82,7 +84,9 @@ export class BalanceSensorElement extends HTMLElement {
       "click",
       this.#calibrateListener,
     );
-    this.#reverseButton.removeEventListener("click", this.#reverseListener);
+    this.#reverseButtons.forEach((button) => {
+      button.removeEventListener("click", this.#reverseListener);
+    });
     this.#sensitivityInput.removeEventListener(
       "input",
       this.#sensitivityInputListener,
@@ -104,7 +108,7 @@ export class BalanceSensorElement extends HTMLElement {
   #motionButton;
   #status;
   #calibrateButton;
-  #reverseButton;
+  #reverseButtons;
   #sensitivityInput;
   #sensitivityButtons;
   #settingStatus;
@@ -133,10 +137,11 @@ export class BalanceSensorElement extends HTMLElement {
     this.#calibrate("Current position is now the centre.");
   };
 
-  #reverseListener = () => {
-    this.#sensor.reverseLeftRight = !this.#sensor.reverseLeftRight;
+  #reverseListener = (event) => {
+    this.#sensor.reverseLeftRight =
+      event.currentTarget.dataset.reversed === "true";
     this.#settings.reverseLeftRight = this.#sensor.reverseLeftRight;
-    this.#updateReverseButton();
+    this.#updateReverseButtons();
   };
 
   #sensitivityInputListener = (event) => {
@@ -214,21 +219,31 @@ export class BalanceSensorElement extends HTMLElement {
         <p class="status" role="status">Use the arrow keys to try it</p>
       </div>
 
-      <section class="practice-controls" aria-label="Practice settings">
+      <section class="configuration-controls" aria-label="Configuration settings">
         <div class="calibration-control">
           <button class="calibrate-button" type="button">Calibrate</button>
           <p>Place the phone in its normal resting position, then calibrate.</p>
         </div>
 
         <div class="reverse-control">
-          <button
-            class="reverse-button"
-            type="button"
-            aria-pressed="true"
-          >Reverse left / right: On</button>
+          <div class="direction-buttons" role="group" aria-label="Left and right direction">
+            <button
+              class="direction-button"
+              type="button"
+              data-reversed="false"
+              aria-pressed="false"
+            >Left &ndash; Right</button>
+            <button
+              class="direction-button"
+              type="button"
+              data-reversed="true"
+              aria-pressed="true"
+            >Right &ndash; Left</button>
+          </div>
           <p>
-            When on, lifting the phone's left side (pressing the right foot
-            down) moves the red marker and character to the right.
+            Left &ndash; Right follows the sensor's direction. Right &ndash;
+            Left swaps it, so lifting the phone's left side (pressing the
+            right foot down) moves the marker and character right.
           </p>
         </div>
 
@@ -278,7 +293,7 @@ export class BalanceSensorElement extends HTMLElement {
     this.#motionButton = this.querySelector(".motion-button");
     this.#status = this.querySelector(".status");
     this.#calibrateButton = this.querySelector(".calibrate-button");
-    this.#reverseButton = this.querySelector(".reverse-button");
+    this.#reverseButtons = this.querySelectorAll(".direction-button");
     this.#sensitivityInput = this.querySelector(".sensitivity-input");
     this.#sensitivityButtons = this.querySelectorAll(".sensitivity-band");
     this.#settingStatus = this.querySelector(".setting-status");
@@ -309,11 +324,14 @@ export class BalanceSensorElement extends HTMLElement {
     });
   }
 
-  #updateReverseButton() {
+  #updateReverseButtons() {
     const isReversed = this.#sensor.reverseLeftRight;
-    this.#reverseButton.setAttribute("aria-pressed", String(isReversed));
-    this.#reverseButton.textContent =
-      `Reverse left / right: ${isReversed ? "On" : "Off"}`;
+    this.#reverseButtons.forEach((button) => {
+      button.setAttribute(
+        "aria-pressed",
+        String((button.dataset.reversed === "true") === isReversed),
+      );
+    });
   }
 
   #calibrate(successMessage) {

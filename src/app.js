@@ -43,9 +43,9 @@ document.querySelectorAll('input[name="mode"]').forEach((option) => {
 
 document.querySelectorAll('input[name="character"]').forEach((option) => {
   option.addEventListener("change", () => {
+    settings.character = option.dataset.character;
     character.imagePath = selectedCharacterPath();
     updateBackdrop();
-    settings.character = option.value;
   });
 });
 
@@ -79,7 +79,10 @@ document.addEventListener("webkitfullscreenchange", () => {
 async function startActivity() {
   const selectedMode = document.querySelector('input[name="mode"]:checked');
 
-  screen.classList.toggle("practice-mode", selectedMode.value === "practice");
+  screen.classList.toggle(
+    "configuration-mode",
+    selectedMode.value === "configuration",
+  );
   screen.classList.toggle("game-mode", selectedMode.value === "game");
   menuScreen.hidden = true;
   screen.hidden = false;
@@ -102,22 +105,18 @@ function updateCharacterPicker() {
 }
 
 function selectedCharacterPath() {
-  return `media/characters/${selectedCharacterName()}.png`;
+  return settings.selectedCharacter.imagePath;
 }
 
 function updateBackdrop() {
-  const path = `media/backdrops/${selectedCharacterName()}-backdrop.jpg`;
+  const path = settings.selectedCharacter.backdropPath;
   gamePanel.style.setProperty("--game-backdrop", `url("${path}")`);
-}
-
-function selectedCharacterName() {
-  return document.querySelector('input[name="character"]:checked').value;
 }
 
 function restoreCharacterSelection() {
   const savedCharacter = settings.character;
   const option = document.querySelector(
-    `input[name="character"][value="${savedCharacter}"]`,
+    `input[name="character"][data-character="${savedCharacter}"]`,
   );
   option.checked = true;
 }
