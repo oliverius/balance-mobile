@@ -14,6 +14,19 @@
   display: none !important;
 }
 
+.menu-button {
+  display: grid;
+  min-height: 70px;
+  padding: 14px;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  border-radius: 14px;
+  cursor: pointer;
+  place-items: center;
+  touch-action: manipulation;
+}
+
 html,
 body {
   width: 100%;
@@ -85,16 +98,9 @@ body {
 }
 
 .character-option span {
-  display: grid;
-  min-height: 70px;
-  padding: 14px;
   color: #315f68;
-  font-weight: 800;
   background: #edf3ef;
   border: 3px solid transparent;
-  border-radius: 14px;
-  cursor: pointer;
-  place-items: center;
 }
 
 .character-option input:checked + span {
@@ -115,17 +121,10 @@ body {
 }
 
 .mode-option span {
-  display: grid;
-  min-height: 70px;
-  padding: 14px;
   color: #315f68;
-  font-size: clamp(1.05rem, 2.4vw, 1.35rem);
-  font-weight: 800;
   background: #edf3ef;
   border: 3px solid transparent;
   border-radius: 16px;
-  cursor: pointer;
-  place-items: center;
   transition:
     background 140ms ease,
     border-color 140ms ease,
@@ -148,19 +147,6 @@ body {
   display: grid;
   gap: 14px;
   margin-top: clamp(42px, 9vh, 76px);
-}
-
-.start-button,
-.instructions-button,
-.close-instructions-button {
-  min-height: 60px;
-  padding: 12px 24px;
-  font: inherit;
-  font-size: 1.12rem;
-  font-weight: 800;
-  border-radius: 16px;
-  cursor: pointer;
-  touch-action: manipulation;
 }
 
 .start-button {
@@ -202,20 +188,15 @@ body {
   width: min(44vh, 300px);
 }
 
-.menu-button {
+.return-menu-button {
   position: absolute;
   z-index: 10;
   top: max(12px, env(safe-area-inset-top));
   right: max(12px, env(safe-area-inset-right));
-  min-height: 44px;
-  padding: 8px 18px;
   color: #315f68;
-  font: inherit;
-  font-weight: 800;
   background: #fffffff0;
   border: 2px solid #78989d;
   border-radius: 99px;
-  cursor: pointer;
 }
 
 .instructions-dialog {
@@ -369,14 +350,10 @@ figcaption {
 }
 
 .motion-button {
-  padding: 10px 18px;
   color: white;
-  font: inherit;
-  font-weight: 800;
   background: #315f68;
   border: 0;
   border-radius: 99px;
-  cursor: pointer;
 }
 
 .status {
@@ -424,17 +401,9 @@ figcaption {
 
 .calibrate-button,
 .direction-button {
-  min-height: 70px;
-  padding: 10px 22px;
   color: white;
-  font: inherit;
-  font-size: 1.05rem;
-  font-weight: 800;
   background: #477b70;
   border: 0;
-  border-radius: 14px;
-  cursor: pointer;
-  touch-action: manipulation;
 }
 
 .direction-buttons {
@@ -463,16 +432,10 @@ figcaption {
 }
 
 .sensitivity-band {
-  min-height: 70px;
-  padding: 14px;
   color: #526b72;
-  font: inherit;
-  font-size: 0.82rem;
   background: #e7eeeb;
   border: 2px solid transparent;
   border-radius: 10px;
-  cursor: pointer;
-  touch-action: manipulation;
 }
 
 .sensitivity-band[aria-pressed="true"] {
@@ -597,6 +560,11 @@ character-element {
 }
 
 @media (max-height: 480px) {
+  .menu-button {
+    min-height: 50px;
+    padding: 10px;
+  }
+
   .menu-screen {
     padding: 12px;
     overflow: auto;
@@ -611,18 +579,9 @@ character-element {
     margin-bottom: 14px;
   }
 
-  .mode-option span {
-    min-height: 52px;
-  }
-
   .menu-actions {
     gap: 9px;
     margin-top: 22px;
-  }
-
-  .start-button,
-  .instructions-button {
-    min-height: 50px;
   }
 
   .balance-panel {
@@ -658,12 +617,6 @@ character-element {
 
   .reverse-control p {
     font-size: 0.68rem;
-  }
-
-  .calibrate-button,
-  .direction-button,
-  .sensitivity-band {
-    min-height: 48px;
   }
 
   .character-stage {

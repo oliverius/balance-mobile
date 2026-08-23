@@ -213,7 +213,7 @@ export class BalanceSensorElement extends HTMLElement {
       </div>
 
       <div class="controls">
-        <button class="motion-button" type="button" hidden>
+        <button class="menu-button motion-button" type="button" hidden>
           Enable motion
         </button>
         <p class="status" role="status">Use the arrow keys to try it</p>
@@ -221,20 +221,20 @@ export class BalanceSensorElement extends HTMLElement {
 
       <section class="configuration-controls" aria-label="Configuration settings">
         <div class="calibration-control">
-          <button class="calibrate-button" type="button">Calibrate</button>
+          <button class="menu-button calibrate-button" type="button">Calibrate</button>
           <p>Place the phone in its normal resting position, then calibrate.</p>
         </div>
 
         <div class="reverse-control">
           <div class="direction-buttons" role="group" aria-label="Left and right direction">
             <button
-              class="direction-button"
+              class="menu-button direction-button"
               type="button"
               data-reversed="false"
               aria-pressed="false"
             >Left &ndash; Right</button>
             <button
-              class="direction-button"
+              class="menu-button direction-button"
               type="button"
               data-reversed="true"
               aria-pressed="true"
@@ -254,7 +254,7 @@ export class BalanceSensorElement extends HTMLElement {
               .map(
                 (band) => `
                   <button
-                    class="sensitivity-band"
+                    class="menu-button sensitivity-band"
                     type="button"
                     data-band="${band}"
                     aria-pressed="${band === activeBand}"

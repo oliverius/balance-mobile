@@ -21,11 +21,11 @@
           <legend>Activity</legend>
           <label class="mode-option">
             <input type="radio" name="mode" value="configuration" checked />
-            <span>Configuration</span>
+            <span class="menu-button">Configuration</span>
           </label>
           <label class="mode-option">
             <input type="radio" name="mode" value="game" />
-            <span>Game</span>
+            <span class="menu-button">Game</span>
           </label>
         </fieldset>
 
@@ -38,21 +38,21 @@
               data-character="claudia"
               checked
             />
-            <span>Claudia</span>
+            <span class="menu-button">Claudia</span>
           </label>
           <label class="character-option">
             <input type="radio" name="character" data-character="taylor" />
-            <span>Taylor</span>
+            <span class="menu-button">Taylor</span>
           </label>
           <label class="character-option">
             <input type="radio" name="character" data-character="olivia" />
-            <span>Olivia</span>
+            <span class="menu-button">Olivia</span>
           </label>
         </fieldset>
 
         <div class="menu-actions">
-          <button class="start-button" type="button">Start</button>
-          <button class="instructions-button" type="button">
+          <button class="menu-button start-button" type="button">Start</button>
+          <button class="menu-button instructions-button" type="button">
             Instructions
           </button>
         </div>
@@ -61,7 +61,7 @@
 
     <main class="screen" hidden>
       <section class="game-panel" aria-label="Game area"></section>
-      <button class="menu-button" type="button">Menu</button>
+      <button class="menu-button return-menu-button" type="button">Menu</button>
     </main>
 
     <dialog class="instructions-dialog" aria-labelledby="instructions-title">
@@ -76,7 +76,7 @@
         <p class="safety-note">
           Always practise with an adult close enough to provide support.
         </p>
-        <button class="close-instructions-button" type="button">
+        <button class="menu-button close-instructions-button" type="button">
           Close instructions
         </button>
       </div>
