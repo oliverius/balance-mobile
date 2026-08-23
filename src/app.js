@@ -23,6 +23,7 @@ restoreCharacterSelection();
 const character = new CharacterElement(selectedCharacterPath());
 
 gamePanel.append(character);
+updateBackdrop();
 
 screen.addEventListener(BALANCE_EVENTS.LEFT_RIGHT, (event) => {
   character.leftRight = event.detail.value;
@@ -43,6 +44,7 @@ document.querySelectorAll('input[name="mode"]').forEach((option) => {
 document.querySelectorAll('input[name="character"]').forEach((option) => {
   option.addEventListener("change", () => {
     character.imagePath = selectedCharacterPath();
+    updateBackdrop();
     settings.character = option.value;
   });
 });
@@ -100,8 +102,16 @@ function updateCharacterPicker() {
 }
 
 function selectedCharacterPath() {
-  const selected = document.querySelector('input[name="character"]:checked');
-  return `media/characters/${selected.value}.png`;
+  return `media/characters/${selectedCharacterName()}.png`;
+}
+
+function updateBackdrop() {
+  const path = `media/backdrops/${selectedCharacterName()}-backdrop.jpg`;
+  gamePanel.style.setProperty("--game-backdrop", `url("${path}")`);
+}
+
+function selectedCharacterName() {
+  return document.querySelector('input[name="character"]:checked').value;
 }
 
 function restoreCharacterSelection() {

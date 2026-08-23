@@ -537,9 +537,11 @@ figcaption {
   place-items: center;
   min-width: 0;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse at 50% 88%, #dce9e2 0 12%, transparent 42%),
-    linear-gradient(#f9fcfb 0 76%, #eef4ed 76% 100%);
+  background-color: #eef4ed;
+  background-image: var(--game-backdrop);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
 }
 
 character-element {
@@ -556,8 +558,8 @@ character-element {
   display: grid;
   align-items: end;
   justify-items: center;
-  width: min(70%, 420px);
-  height: min(72dvh, 420px);
+  width: min(90%, 630px);
+  height: min(90dvh, 630px);
   transform-style: preserve-3d;
 }
 
@@ -565,7 +567,7 @@ character-element {
   z-index: 1;
   display: block;
   width: auto;
-  height: min(64dvh, 360px);
+  height: min(86dvh, 540px);
   max-width: 100%;
   object-fit: contain;
   object-position: bottom center;
@@ -657,11 +659,11 @@ character-element {
   }
 
   .character-stage {
-    height: min(76dvh, 350px);
+    height: min(92dvh, 525px);
   }
 
   .character-image {
-    height: min(70dvh, 330px);
+    height: min(88dvh, 495px);
   }
 }
 
