@@ -24,6 +24,10 @@ export class BalanceSensorElement extends HTMLElement {
     });
   }
 
+  get configurationControls() {
+    return this.#configurationControls;
+  }
+
   connectedCallback() {
     this.#render();
     this.#connectUi();
@@ -112,6 +116,7 @@ export class BalanceSensorElement extends HTMLElement {
   #sensitivityInput;
   #sensitivityButtons;
   #settingStatus;
+  #configurationControls;
   #calibrationTimer = null;
   #rendered = false;
 
@@ -297,6 +302,9 @@ export class BalanceSensorElement extends HTMLElement {
     this.#sensitivityInput = this.querySelector(".sensitivity-input");
     this.#sensitivityButtons = this.querySelectorAll(".sensitivity-band");
     this.#settingStatus = this.querySelector(".setting-status");
+    this.#configurationControls = this.querySelector(
+      ".configuration-controls",
+    );
   }
 
   #activeSensitivityBand() {

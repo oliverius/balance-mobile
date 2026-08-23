@@ -10,7 +10,7 @@ const gamePanel = document.querySelector(".game-panel");
 const menuScreen = document.querySelector(".menu-screen");
 const characterPicker = document.querySelector(".character-picker");
 const startButton = document.querySelector(".start-button");
-const menuButton = document.querySelector(".return-menu-button");
+const menuButton = document.querySelector("#return-to-menu");
 const instructionsButton = document.querySelector(".instructions-button");
 const instructionsDialog = document.querySelector(".instructions-dialog");
 const closeInstructionsButton = document.querySelector(
@@ -19,6 +19,8 @@ const closeInstructionsButton = document.querySelector(
 const sensor = new BalanceSensorElement(settings);
 
 screen.prepend(sensor);
+sensor.append(menuButton);
+gamePanel.prepend(sensor.configurationControls);
 restoreCharacterSelection();
 const character = new CharacterElement(selectedCharacterPath());
 
