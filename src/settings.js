@@ -3,24 +3,32 @@ export class Settings {
     defaults: {
       calibration: { x: 0, y: 0 },
       sensitivity: 1,
+      game: "character-balance",
       character: "claudia",
       reverseLeftRight: true,
     },
-    characters: {
-      claudia: {
-        id: "claudia",
-        imagePath: "media/character-balance/characters/claudia.png",
-        backdropPath: "media/character-balance/backdrops/claudia-backdrop.jpg",
-      },
-      taylor: {
-        id: "taylor",
-        imagePath: "media/character-balance/characters/taylor.png",
-        backdropPath: "media/character-balance/backdrops/taylor-backdrop.jpg",
-      },
-      olivia: {
-        id: "olivia",
-        imagePath: "media/character-balance/characters/olivia.png",
-        backdropPath: "media/character-balance/backdrops/olivia-backdrop.jpg",
+    games: {
+      "character-balance": {
+        characters: {
+          claudia: {
+            id: "claudia",
+            imagePath: "media/character-balance/characters/claudia.png",
+            backdropPath:
+              "media/character-balance/backdrops/claudia-backdrop.jpg",
+          },
+          taylor: {
+            id: "taylor",
+            imagePath: "media/character-balance/characters/taylor.png",
+            backdropPath:
+              "media/character-balance/backdrops/taylor-backdrop.jpg",
+          },
+          olivia: {
+            id: "olivia",
+            imagePath: "media/character-balance/characters/olivia.png",
+            backdropPath:
+              "media/character-balance/backdrops/olivia-backdrop.jpg",
+          },
+        },
       },
     },
   };
@@ -62,6 +70,17 @@ export class Settings {
     }
   }
 
+  get game() {
+    const value = this.#load().game;
+    return this.#hasGame(value) ? value : Settings.#configuration.defaults.game;
+  }
+
+  set game(value) {
+    if (this.#hasGame(value)) {
+      this.#save({ game: value });
+    }
+  }
+
   get character() {
     const value = this.#load().character;
     return this.#hasCharacter(value)
@@ -76,7 +95,7 @@ export class Settings {
   }
 
   get selectedCharacter() {
-    return Settings.#configuration.characters[this.character];
+    return this.#selectedGame.characters[this.character];
   }
 
   get reverseLeftRight() {
@@ -93,8 +112,16 @@ export class Settings {
   #storageKey;
   #storage;
 
+  get #selectedGame() {
+    return Settings.#configuration.games[this.game];
+  }
+
+  #hasGame(id) {
+    return Object.hasOwn(Settings.#configuration.games, id);
+  }
+
   #hasCharacter(id) {
-    return Object.hasOwn(Settings.#configuration.characters, id);
+    return Object.hasOwn(this.#selectedGame.characters, id);
   }
 
   #load() {

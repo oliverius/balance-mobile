@@ -18,19 +18,24 @@
         <p class="eyebrow">Balance Game</p>
         <h1 id="menu-title">Choose an activity</h1>
 
-        <fieldset class="mode-picker">
-          <legend>Activity</legend>
-          <label class="mode-option">
-            <input type="radio" name="mode" value="configuration" checked />
-            <span class="menu-button">Configuration</span>
+        <fieldset class="game-picker">
+          <legend>Game</legend>
+          <label class="game-option">
+            <input
+              type="radio"
+              name="game"
+              value="character-balance"
+              checked
+            />
+            <span class="menu-button">Characters</span>
           </label>
-          <label class="mode-option">
-            <input type="radio" name="mode" value="game" />
-            <span class="menu-button">Game</span>
+          <label class="game-option">
+            <input type="radio" name="game" value="game-2" disabled />
+            <span class="menu-button">Game 2</span>
           </label>
         </fieldset>
 
-        <fieldset class="character-picker" hidden>
+        <fieldset class="character-picker">
           <legend>Character</legend>
           <label class="character-option">
             <input
@@ -56,6 +61,9 @@
           <button class="menu-button instructions-button" type="button">
             Instructions
           </button>
+          <button class="menu-button configuration-button" type="button">
+            Configuration
+          </button>
         </div>
       </section>
     </main>
@@ -73,7 +81,7 @@
         <h2 id="instructions-title">Instructions</h2>
         <ol>
           <li>Place the phone securely at the front of the foam board.</li>
-          <li>Choose Configuration or Game, then press Start.</li>
+          <li>Choose a game, then press Start.</li>
           <li>Allow motion access if the phone asks for permission.</li>
           <li>Shift your weight gently and watch the movement on screen.</li>
         </ol>

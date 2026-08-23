@@ -10,6 +10,7 @@ const gamePanel = document.querySelector(".game-panel");
 const menuScreen = document.querySelector(".menu-screen");
 const characterPicker = document.querySelector(".character-picker");
 const startButton = document.querySelector(".start-button");
+const configurationButton = document.querySelector(".configuration-button");
 const menuButton = document.querySelector("#return-to-menu");
 const instructionsButton = document.querySelector(".instructions-button");
 const instructionsDialog = document.querySelector(".instructions-dialog");
@@ -21,6 +22,7 @@ const sensor = new BalanceSensorElement(settings);
 screen.prepend(sensor);
 sensor.append(menuButton);
 gamePanel.prepend(sensor.configurationControls);
+restoreGameSelection();
 restoreCharacterSelection();
 const character = new CharacterElement(selectedCharacterPath());
 
@@ -36,11 +38,18 @@ screen.addEventListener(BALANCE_EVENTS.FORWARD_BACK, (event) => {
 });
 
 startButton.addEventListener("click", () => {
-  startActivity();
+  startActivity("game");
 });
 
-document.querySelectorAll('input[name="mode"]').forEach((option) => {
-  option.addEventListener("change", updateCharacterPicker);
+configurationButton.addEventListener("click", () => {
+  startActivity("configuration");
+});
+
+document.querySelectorAll('input[name="game"]').forEach((option) => {
+  option.addEventListener("change", () => {
+    settings.game = option.value;
+    updateCharacterPicker();
+  });
 });
 
 document.querySelectorAll('input[name="character"]').forEach((option) => {
@@ -78,14 +87,9 @@ document.addEventListener("webkitfullscreenchange", () => {
   handleFullscreenChange();
 });
 
-async function startActivity() {
-  const selectedMode = document.querySelector('input[name="mode"]:checked');
-
-  screen.classList.toggle(
-    "configuration-mode",
-    selectedMode.value === "configuration",
-  );
-  screen.classList.toggle("game-mode", selectedMode.value === "game");
+async function startActivity(mode) {
+  screen.classList.toggle("configuration-mode", mode === "configuration");
+  screen.classList.toggle("game-mode", mode === "game");
   menuScreen.hidden = true;
   screen.hidden = false;
 
@@ -102,8 +106,7 @@ function showMenu() {
 }
 
 function updateCharacterPicker() {
-  const selectedMode = document.querySelector('input[name="mode"]:checked');
-  characterPicker.hidden = selectedMode.value !== "game";
+  characterPicker.hidden = settings.game !== "character-balance";
 }
 
 function selectedCharacterPath() {
@@ -121,6 +124,14 @@ function restoreCharacterSelection() {
     `input[name="character"][data-character="${savedCharacter}"]`,
   );
   option.checked = true;
+}
+
+function restoreGameSelection() {
+  const option = document.querySelector(
+    `input[name="game"][value="${settings.game}"]`,
+  );
+  option.checked = true;
+  updateCharacterPicker();
 }
 
 async function enterFullscreen() {
