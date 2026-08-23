@@ -3,6 +3,8 @@ import * as THREE from "three";
 const SECTION_LENGTH = 42;
 const SECTION_COUNT = 7;
 const COURSE_LENGTH = SECTION_LENGTH * SECTION_COUNT;
+const DOWNHILL_GRADE = 0.14;
+const DOWNHILL_ANGLE = Math.atan(DOWNHILL_GRADE);
 
 export class SkiRunElement extends HTMLElement {
   constructor() {
@@ -13,22 +15,25 @@ export class SkiRunElement extends HTMLElement {
     this.#scene.fog = new THREE.Fog(0xb9daf2, 35, 185);
 
     this.#camera = new THREE.PerspectiveCamera(58, 1, 0.1, 250);
-    this.#camera.position.set(0, 7, 13);
-    this.#camera.lookAt(0, 0, -24);
+    this.#camera.position.set(0, 8, 13);
+    this.#camera.lookAt(0, -6, -32);
 
     this.#renderer = new THREE.WebGLRenderer({ antialias: true });
     this.#renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.#renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.append(this.#renderer.domElement);
 
-    this.#scene.add(new THREE.HemisphereLight(0xf4fbff, 0x6686a2, 2.4));
-    const sunlight = new THREE.DirectionalLight(0xfff1cf, 2.8);
-    sunlight.position.set(-20, 35, 15);
+    this.#scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    this.#scene.add(new THREE.HemisphereLight(0xffffff, 0xe5eff4, 1.8));
+    const sunlight = new THREE.DirectionalLight(0xfff4dc, 1.25);
+    sunlight.position.set(-18, 28, 12);
     this.#scene.add(sunlight);
 
     for (let index = 0; index < SECTION_COUNT; index += 1) {
       const section = this.#createSection(index);
-      section.position.z = -index * SECTION_LENGTH;
+      section.userData.coursePosition = -index * SECTION_LENGTH;
+      section.rotation.x = -DOWNHILL_ANGLE;
+      this.#positionSection(section);
       this.#sections.push(section);
       this.#scene.add(section);
     }
@@ -82,15 +87,16 @@ export class SkiRunElement extends HTMLElement {
 
     // Arrow Up produces a negative value, matching a forward lean.
     const forwardLean = Math.max(0, -this.#forwardBack);
-    const targetSpeed = forwardLean * 27;
+    const targetSpeed = forwardLean * 34;
     this.#speed += (targetSpeed - this.#speed) * Math.min(1, delta * 3);
 
     for (const section of this.#sections) {
-      section.position.z += this.#speed * delta;
-      if (section.position.z > SECTION_LENGTH) {
-        section.position.z -= COURSE_LENGTH;
+      section.userData.coursePosition += this.#speed * delta;
+      if (section.userData.coursePosition > SECTION_LENGTH) {
+        section.userData.coursePosition -= COURSE_LENGTH;
         this.#populateSection(section);
       }
+      this.#positionSection(section);
     }
 
     const targetX = this.#leftRight * 4;
@@ -102,7 +108,26 @@ export class SkiRunElement extends HTMLElement {
 
   #createSection(index) {
     const section = new THREE.Group();
-    let geometry = new THREE.PlaneGeometry(42, SECTION_LENGTH, 14, 14);
+    let geometry = new THREE.PlaneGeometry(42, SECTION_LENGTH, 16, 16);
+    const indices = [];
+    const rowLength = 17;
+    for (let row = 0; row < 16; row += 1) {
+      for (let column = 0; column < 16; column += 1) {
+        const topLeft = column + row * rowLength;
+        const bottomLeft = topLeft + rowLength;
+        const bottomRight = bottomLeft + 1;
+        const topRight = topLeft + 1;
+
+        if ((row + column) % 2 === 0) {
+          indices.push(topLeft, bottomLeft, topRight);
+          indices.push(bottomLeft, bottomRight, topRight);
+        } else {
+          indices.push(topLeft, bottomLeft, bottomRight);
+          indices.push(topLeft, bottomRight, topRight);
+        }
+      }
+    }
+    geometry.setIndex(indices);
     geometry.rotateX(-Math.PI / 2);
 
     const positions = geometry.attributes.position;
@@ -112,41 +137,22 @@ export class SkiRunElement extends HTMLElement {
       const coursePhase = (courseZ / COURSE_LENGTH) * Math.PI * 2;
       const height =
         Math.abs(x / 21) ** 1.7 * 2.1 +
-        Math.sin(coursePhase * 7 + x * 0.22) * 0.38 +
-        Math.cos(coursePhase * 11 - x * 0.36) * 0.22 +
-        Math.sin(coursePhase * 3 + x * 0.7) * 0.12;
+        Math.sin(coursePhase * 7 + x * 0.22) * 0.5 +
+        Math.cos(coursePhase * 11 - x * 0.36) * 0.32 +
+        Math.sin(coursePhase * 3 + x * 0.7) * 0.19 +
+        Math.sin(coursePhase * 19 + x * 1.15) * 0.28 +
+        Math.cos(coursePhase * 23 - x * 1.45) * 0.18;
       positions.setY(vertex, height);
     }
 
-    // Non-indexed geometry gives every triangle its own normal and colour,
-    // emphasizing the facets without using an image texture.
+    // Non-indexed geometry gives every triangle its own normal, allowing the
+    // lighting to reveal the facets without painting a pattern onto the snow.
     geometry = geometry.toNonIndexed();
     geometry.computeVertexNormals();
 
-    const triangleColors = [
-      new THREE.Color(0xf3fbff),
-      new THREE.Color(0xdceef7),
-      new THREE.Color(0xc9e2ef),
-      new THREE.Color(0xe7f4fa),
-    ];
-    const colors = new Float32Array(geometry.attributes.position.count * 3);
-    for (
-      let triangle = 0;
-      triangle < geometry.attributes.position.count / 3;
-      triangle += 1
-    ) {
-      const color =
-        triangleColors[(triangle * 7 + index * 3) % triangleColors.length];
-      for (let corner = 0; corner < 3; corner += 1) {
-        color.toArray(colors, (triangle * 3 + corner) * 3);
-      }
-    }
-    geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-
     const snow = new THREE.MeshLambertMaterial({
-      color: 0xffffff,
+      color: 0xf8fbfd,
       flatShading: true,
-      vertexColors: true,
     });
     section.add(new THREE.Mesh(geometry, snow));
     this.#populateSection(section);
@@ -197,6 +203,12 @@ export class SkiRunElement extends HTMLElement {
       scenery.add(tree);
     }
     section.add(scenery);
+  }
+
+  #positionSection(section) {
+    const distance = section.userData.coursePosition;
+    section.position.y = distance * Math.sin(DOWNHILL_ANGLE);
+    section.position.z = distance * Math.cos(DOWNHILL_ANGLE);
   }
 
   #resize() {

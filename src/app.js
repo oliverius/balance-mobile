@@ -3,6 +3,7 @@ import { CharacterElement } from "./character-element.js";
 import { BALANCE_EVENTS } from "./balance-controls.js";
 import { Settings } from "./settings.js";
 import { SkiRunElement } from "./ski-run-element.js";
+import { RacingElement } from "./racing-element.js";
 
 const settings = new Settings("oliverius.balancegame");
 
@@ -27,18 +28,21 @@ restoreGameSelection();
 restoreCharacterSelection();
 const character = new CharacterElement(selectedCharacterPath());
 const skiRun = new SkiRunElement();
+const racing = new RacingElement();
 
-gamePanel.append(character, skiRun);
+gamePanel.append(character, skiRun, racing);
 updateBackdrop();
 
 screen.addEventListener(BALANCE_EVENTS.LEFT_RIGHT, (event) => {
   character.leftRight = event.detail.value;
   skiRun.leftRight = event.detail.value;
+  racing.leftRight = event.detail.value;
 });
 
 screen.addEventListener(BALANCE_EVENTS.FORWARD_BACK, (event) => {
   character.forwardBack = event.detail.value;
   skiRun.forwardBack = event.detail.value;
+  racing.forwardBack = event.detail.value;
 });
 
 startButton.addEventListener("click", () => {
@@ -103,7 +107,12 @@ async function startActivity(mode) {
     "ski-run-game",
     mode === "game" && settings.game === "ski-run",
   );
+  screen.classList.toggle(
+    "racing-game",
+    mode === "game" && settings.game === "racing",
+  );
   skiRun.active = mode === "game" && settings.game === "ski-run";
+  racing.active = mode === "game" && settings.game === "racing";
   menuScreen.hidden = true;
   screen.hidden = false;
 
@@ -112,6 +121,7 @@ async function startActivity(mode) {
 
 function showMenu() {
   skiRun.active = false;
+  racing.active = false;
   screen.hidden = true;
   menuScreen.hidden = false;
 
