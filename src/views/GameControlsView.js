@@ -1,4 +1,4 @@
-import { BALANCE_EVENTS, BalanceControls } from "./balance-controls.js";
+import { GAME_CONTROL_EVENTS, GameControls } from "../GameControls.js";
 
 // Every band occupies the full slider width. This gives coarse control over
 // the type of balance board, followed by fine control within that useful range.
@@ -8,37 +8,45 @@ const SENSITIVITY_RANGES = Object.freeze({
   high: { min: 21, max: 30 },
 });
 
-export class BalanceSensorElement extends HTMLElement {
+export class GameControlsView {
   constructor(settings) {
-    super();
-
     if (!settings) {
-      throw new TypeError("BalanceSensorElement requires settings.");
+      throw new TypeError("GameControlsView requires settings.");
     }
 
     this.#settings = settings;
-    this.#sensor = new BalanceControls({
+    this.#controls = new GameControls({
       calibration: settings.calibration,
       sensitivity: settings.sensitivity,
       reverseLeftRight: settings.reverseLeftRight,
     });
+    this.#element = document.createElement("section");
+    this.#render();
+    this.#connectUi();
   }
 
-  get configurationControls() {
+  get element() {
+    return this.#element;
+  }
+
+  get configurationElement() {
     return this.#configurationControls;
   }
 
-  connectedCallback() {
-    this.#render();
-    this.#connectUi();
+  connect() {
+    if (this.#connected) {
+      return;
+    }
+
+    this.#connected = true;
     this.#updateReverseButtons();
 
-    this.#sensor.addEventListener(
-      BALANCE_EVENTS.LEFT_RIGHT,
+    this.#controls.addEventListener(
+      GAME_CONTROL_EVENTS.LEFT_RIGHT,
       this.#leftRightListener,
     );
-    this.#sensor.addEventListener(
-      BALANCE_EVENTS.FORWARD_BACK,
+    this.#controls.addEventListener(
+      GAME_CONTROL_EVENTS.FORWARD_BACK,
       this.#forwardBackListener,
     );
     this.#motionButton.addEventListener("click", this.#motionButtonListener);
@@ -58,10 +66,10 @@ export class BalanceSensorElement extends HTMLElement {
       button.addEventListener("click", this.#sensitivityBandListener);
     });
 
-    this.#sensor.startKeyboardSimulation();
+    this.#controls.startKeyboardSimulation();
 
-    if (this.#sensor.motionAvailable) {
-      if (this.#sensor.motionPermissionRequired) {
+    if (this.#controls.motionAvailable) {
+      if (this.#controls.motionPermissionRequired) {
         this.#motionButton.hidden = false;
         this.#status.textContent = "Tap to use the motion sensor";
       } else {
@@ -70,14 +78,19 @@ export class BalanceSensorElement extends HTMLElement {
     }
   }
 
-  disconnectedCallback() {
+  destroy() {
+    if (!this.#connected) {
+      return;
+    }
+
+    this.#connected = false;
     clearTimeout(this.#calibrationTimer);
-    this.#sensor.removeEventListener(
-      BALANCE_EVENTS.LEFT_RIGHT,
+    this.#controls.removeEventListener(
+      GAME_CONTROL_EVENTS.LEFT_RIGHT,
       this.#leftRightListener,
     );
-    this.#sensor.removeEventListener(
-      BALANCE_EVENTS.FORWARD_BACK,
+    this.#controls.removeEventListener(
+      GAME_CONTROL_EVENTS.FORWARD_BACK,
       this.#forwardBackListener,
     );
     this.#motionButton.removeEventListener(
@@ -102,11 +115,12 @@ export class BalanceSensorElement extends HTMLElement {
     this.#sensitivityButtons.forEach((button) => {
       button.removeEventListener("click", this.#sensitivityBandListener);
     });
-    this.#sensor.destroy();
+    this.#controls.destroy();
   }
 
   #settings;
-  #sensor;
+  #controls;
+  #element;
   #sidewaysMarker;
   #forwardMarker;
   #motionButton;
@@ -118,20 +132,20 @@ export class BalanceSensorElement extends HTMLElement {
   #settingStatus;
   #configurationControls;
   #calibrationTimer = null;
-  #rendered = false;
+  #connected = false;
 
   #leftRightListener = (event) => {
     this.#sidewaysMarker.style.transform =
       `translateX(${event.detail.value * 300}%)`;
     this.#showActiveInput(event.detail.source);
-    this.#raiseBalanceEvent(BALANCE_EVENTS.LEFT_RIGHT, event.detail);
+    this.#raiseBalanceEvent(GAME_CONTROL_EVENTS.LEFT_RIGHT, event.detail);
   };
 
   #forwardBackListener = (event) => {
     this.#forwardMarker.style.transform =
       `translateY(${event.detail.value * 300}%)`;
     this.#showActiveInput(event.detail.source);
-    this.#raiseBalanceEvent(BALANCE_EVENTS.FORWARD_BACK, event.detail);
+    this.#raiseBalanceEvent(GAME_CONTROL_EVENTS.FORWARD_BACK, event.detail);
   };
 
   #motionButtonListener = () => {
@@ -143,19 +157,19 @@ export class BalanceSensorElement extends HTMLElement {
   };
 
   #reverseListener = (event) => {
-    this.#sensor.reverseLeftRight =
+    this.#controls.reverseLeftRight =
       event.currentTarget.dataset.reversed === "true";
-    this.#settings.reverseLeftRight = this.#sensor.reverseLeftRight;
+    this.#settings.reverseLeftRight = this.#controls.reverseLeftRight;
     this.#updateReverseButtons();
   };
 
   #sensitivityInputListener = (event) => {
-    this.#sensor.sensitivity = Number(event.target.value);
+    this.#controls.sensitivity = Number(event.target.value);
     this.#settingStatus.textContent = "Sensitivity adjusted.";
   };
 
   #sensitivityChangeListener = () => {
-    this.#settings.sensitivity = this.#sensor.sensitivity;
+    this.#settings.sensitivity = this.#controls.sensitivity;
     this.#calibrate("Sensitivity saved and current position calibrated.");
   };
 
@@ -163,7 +177,7 @@ export class BalanceSensorElement extends HTMLElement {
     const currentRange = this.#activeSensitivityRange();
     const nextRange = SENSITIVITY_RANGES[event.currentTarget.dataset.band];
     const position =
-      (this.#sensor.sensitivity - currentRange.min) /
+      (this.#controls.sensitivity - currentRange.min) /
       (currentRange.max - currentRange.min);
     const sensitivity =
       nextRange.min + position * (nextRange.max - nextRange.min);
@@ -173,23 +187,19 @@ export class BalanceSensorElement extends HTMLElement {
     this.#sensitivityInput.min = nextRange.min;
     this.#sensitivityInput.max = nextRange.max;
     this.#sensitivityInput.value = sensitivity.toFixed(1);
-    this.#sensor.sensitivity = sensitivity;
+    this.#controls.sensitivity = sensitivity;
     this.#updateSensitivityButtons(event.currentTarget.dataset.band);
-    this.#settings.sensitivity = this.#sensor.sensitivity;
+    this.#settings.sensitivity = this.#controls.sensitivity;
     this.#calibrate("Sensitivity saved and current position calibrated.");
   };
 
   #render() {
-    if (this.#rendered) {
-      return;
-    }
-
-    this.classList.add("balance-panel");
-    this.setAttribute("aria-label", "Balance feedback");
+    this.#element.classList.add("balance-panel");
+    this.#element.setAttribute("aria-label", "Balance feedback");
     const activeBand = this.#activeSensitivityBand();
     const activeRange = SENSITIVITY_RANGES[activeBand];
 
-    this.innerHTML = `
+    this.#element.innerHTML = `
       <header>
         <p class="eyebrow">Balance</p>
         <h1>Stay in the middle</h1>
@@ -274,7 +284,7 @@ export class BalanceSensorElement extends HTMLElement {
             min="${activeRange.min}"
             max="${activeRange.max}"
             step="0.1"
-            value="${this.#sensor.sensitivity}"
+            value="${this.#controls.sensitivity}"
             aria-labelledby="sensitivity-label"
           />
           <span class="sensitivity-labels" aria-hidden="true">
@@ -285,34 +295,33 @@ export class BalanceSensorElement extends HTMLElement {
         <p class="setting-status" role="status"></p>
       </section>
     `;
-    this.#rendered = true;
   }
 
   #connectUi() {
-    this.#sidewaysMarker = this.querySelector(
+    this.#sidewaysMarker = this.#element.querySelector(
       '[data-gauge="sideways"] .marker',
     );
-    this.#forwardMarker = this.querySelector(
+    this.#forwardMarker = this.#element.querySelector(
       '[data-gauge="forward"] .marker',
     );
-    this.#motionButton = this.querySelector(".motion-button");
-    this.#status = this.querySelector(".status");
-    this.#calibrateButton = this.querySelector(".calibrate-button");
-    this.#reverseButtons = this.querySelectorAll(".direction-button");
-    this.#sensitivityInput = this.querySelector(".sensitivity-input");
-    this.#sensitivityButtons = this.querySelectorAll(".sensitivity-band");
-    this.#settingStatus = this.querySelector(".setting-status");
-    this.#configurationControls = this.querySelector(
+    this.#motionButton = this.#element.querySelector(".motion-button");
+    this.#status = this.#element.querySelector(".status");
+    this.#calibrateButton = this.#element.querySelector(".calibrate-button");
+    this.#reverseButtons = this.#element.querySelectorAll(".direction-button");
+    this.#sensitivityInput = this.#element.querySelector(".sensitivity-input");
+    this.#sensitivityButtons = this.#element.querySelectorAll(".sensitivity-band");
+    this.#settingStatus = this.#element.querySelector(".setting-status");
+    this.#configurationControls = this.#element.querySelector(
       ".configuration-controls",
     );
   }
 
   #activeSensitivityBand() {
-    if (this.#sensor.sensitivity >= SENSITIVITY_RANGES.high.min) {
+    if (this.#controls.sensitivity >= SENSITIVITY_RANGES.high.min) {
       return "high";
     }
 
-    if (this.#sensor.sensitivity >= SENSITIVITY_RANGES.medium.min) {
+    if (this.#controls.sensitivity >= SENSITIVITY_RANGES.medium.min) {
       return "medium";
     }
 
@@ -333,7 +342,7 @@ export class BalanceSensorElement extends HTMLElement {
   }
 
   #updateReverseButtons() {
-    const isReversed = this.#sensor.reverseLeftRight;
+    const isReversed = this.#controls.reverseLeftRight;
     this.#reverseButtons.forEach((button) => {
       button.setAttribute(
         "aria-pressed",
@@ -351,7 +360,7 @@ export class BalanceSensorElement extends HTMLElement {
     // until the finger is released and fresh, settled readings fill the rolling
     // calibration window before choosing the new centre.
     this.#calibrationTimer = setTimeout(() => {
-      const calibration = this.#sensor.calibrate();
+      const calibration = this.#controls.calibrate();
       this.#calibrateButton.disabled = false;
       this.#calibrationTimer = null;
 
@@ -368,7 +377,7 @@ export class BalanceSensorElement extends HTMLElement {
 
   async #enableMotion() {
     try {
-      const started = await this.#sensor.startMotion();
+      const started = await this.#controls.startMotion();
 
       if (started) {
         this.#motionButton.hidden = true;
@@ -390,7 +399,7 @@ export class BalanceSensorElement extends HTMLElement {
   }
 
   #raiseBalanceEvent(type, detail) {
-    this.dispatchEvent(
+    this.#element.dispatchEvent(
       new CustomEvent(type, {
         detail,
         bubbles: true,
@@ -399,5 +408,3 @@ export class BalanceSensorElement extends HTMLElement {
     );
   }
 }
-
-customElements.define("balance-sensor", BalanceSensorElement);

@@ -1,40 +1,40 @@
-export class Settings {
-  static #configuration = {
-    defaults: {
-      calibration: { x: 0, y: 0 },
-      sensitivity: 1,
-      game: "character-balance",
-      character: "claudia",
-      reverseLeftRight: true,
-    },
-    games: {
-      "character-balance": {
-        characters: {
-          claudia: {
-            id: "claudia",
-            imagePath: "media/character-balance/characters/claudia.png",
-            backdropPath:
-              "media/character-balance/backdrops/claudia-backdrop.jpg",
-          },
-          taylor: {
-            id: "taylor",
-            imagePath: "media/character-balance/characters/taylor.png",
-            backdropPath:
-              "media/character-balance/backdrops/taylor-backdrop.jpg",
-          },
-          olivia: {
-            id: "olivia",
-            imagePath: "media/character-balance/characters/olivia.png",
-            backdropPath:
-              "media/character-balance/backdrops/olivia-backdrop.jpg",
-          },
+const CONFIGURATION = {
+  defaults: {
+    calibration: { x: 0, y: 0 },
+    sensitivity: 1,
+    game: "character-balance",
+    character: "claudia",
+    reverseLeftRight: true,
+  },
+  games: {
+    "character-balance": {
+      characters: {
+        claudia: {
+          id: "claudia",
+          imagePath: "media/character-balance/characters/claudia.png",
+          backdropPath:
+            "media/character-balance/backdrops/claudia-backdrop.jpg",
+        },
+        taylor: {
+          id: "taylor",
+          imagePath: "media/character-balance/characters/taylor.png",
+          backdropPath:
+            "media/character-balance/backdrops/taylor-backdrop.jpg",
+        },
+        olivia: {
+          id: "olivia",
+          imagePath: "media/character-balance/characters/olivia.png",
+          backdropPath:
+            "media/character-balance/backdrops/olivia-backdrop.jpg",
         },
       },
-      "ski-run": {},
-      racing: {},
     },
-  };
+    "ski-run": {},
+    racing: {},
+  },
+};
 
+export class Settings {
   constructor(storageKey, storage = localStorage) {
     if (!storageKey) {
       throw new TypeError("Settings requires a storage key.");
@@ -50,7 +50,7 @@ export class Settings {
       Number.isFinite(calibration.x) &&
       Number.isFinite(calibration.y)
       ? calibration
-      : { ...Settings.#configuration.defaults.calibration };
+      : { ...CONFIGURATION.defaults.calibration };
   }
 
   set calibration(value) {
@@ -63,7 +63,7 @@ export class Settings {
     const value = this.#load().sensitivity;
     return Number.isFinite(value)
       ? value
-      : Settings.#configuration.defaults.sensitivity;
+      : CONFIGURATION.defaults.sensitivity;
   }
 
   set sensitivity(value) {
@@ -74,7 +74,7 @@ export class Settings {
 
   get game() {
     const value = this.#load().game;
-    return this.#hasGame(value) ? value : Settings.#configuration.defaults.game;
+    return this.#hasGame(value) ? value : CONFIGURATION.defaults.game;
   }
 
   set game(value) {
@@ -87,7 +87,7 @@ export class Settings {
     const value = this.#load().character;
     return this.#hasCharacter(value)
       ? value
-      : Settings.#configuration.defaults.character;
+      : CONFIGURATION.defaults.character;
   }
 
   set character(value) {
@@ -97,16 +97,14 @@ export class Settings {
   }
 
   get selectedCharacter() {
-    return Settings.#configuration.games["character-balance"].characters[
-      this.character
-    ];
+    return CONFIGURATION.games["character-balance"].characters[this.character];
   }
 
   get reverseLeftRight() {
     const value = this.#load().reverseLeftRight;
     return typeof value === "boolean"
       ? value
-      : Settings.#configuration.defaults.reverseLeftRight;
+      : CONFIGURATION.defaults.reverseLeftRight;
   }
 
   set reverseLeftRight(value) {
@@ -117,12 +115,12 @@ export class Settings {
   #storage;
 
   #hasGame(id) {
-    return Object.hasOwn(Settings.#configuration.games, id);
+    return Object.hasOwn(CONFIGURATION.games, id);
   }
 
   #hasCharacter(id) {
     return Object.hasOwn(
-      Settings.#configuration.games["character-balance"].characters,
+      CONFIGURATION.games["character-balance"].characters,
       id,
     );
   }

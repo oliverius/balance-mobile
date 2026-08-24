@@ -1,4 +1,4 @@
-export const BALANCE_EVENTS = Object.freeze({
+export const GAME_CONTROL_EVENTS = Object.freeze({
   LEFT_RIGHT: "left-right",
   FORWARD_BACK: "forward-back",
 });
@@ -11,7 +11,7 @@ const CALIBRATION_SAMPLE_COUNT = 30;
 // noise or foam settling, rather than an intentional change of resting position.
 const CALIBRATION_DEADBAND = 0.03;
 
-export class BalanceControls extends EventTarget {
+export class GameControls extends EventTarget {
   constructor({
     motionRange = 3.5,
     smoothing = 0.18,
@@ -282,7 +282,7 @@ export class BalanceControls extends EventTarget {
 
     this.#leftRight = value;
     this.dispatchEvent(
-      new CustomEvent(BALANCE_EVENTS.LEFT_RIGHT, {
+      new CustomEvent(GAME_CONTROL_EVENTS.LEFT_RIGHT, {
         detail: { value, source },
       }),
     );
@@ -295,7 +295,7 @@ export class BalanceControls extends EventTarget {
 
     this.#forwardBack = value;
     this.dispatchEvent(
-      new CustomEvent(BALANCE_EVENTS.FORWARD_BACK, {
+      new CustomEvent(GAME_CONTROL_EVENTS.FORWARD_BACK, {
         detail: { value, source },
       }),
     );

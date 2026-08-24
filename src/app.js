@@ -1,9 +1,9 @@
-import { BalanceSensorElement } from "./balance-sensor-element.js";
-import { CharacterElement } from "./character-element.js";
-import { BALANCE_EVENTS } from "./balance-controls.js";
-import { Settings } from "./settings.js";
-import { SkiRunElement } from "./ski-run-element.js";
-import { RacingElement } from "./racing-element.js";
+import { GameControlsView } from "./views/GameControlsView.js";
+import { GAME_CONTROL_EVENTS } from "./GameControls.js";
+import { Settings } from "./Settings.js";
+import { BalancingGame } from "./games/BalancingGame.js";
+import { SkiRunGame } from "./games/SkiRunGame.js";
+import { RacingGame } from "./games/RacingGame.js";
 
 const settings = new Settings("oliverius.balancegame");
 
@@ -19,30 +19,34 @@ const instructionsDialog = document.querySelector(".instructions-dialog");
 const closeInstructionsButton = document.querySelector(
   ".close-instructions-button",
 );
-const sensor = new BalanceSensorElement(settings);
+const controlsView = new GameControlsView(settings);
 
-screen.prepend(sensor);
-sensor.append(menuButton);
-gamePanel.prepend(sensor.configurationControls);
+screen.prepend(controlsView.element);
+controlsView.element.append(menuButton);
+gamePanel.prepend(controlsView.configurationElement);
+controlsView.connect();
 restoreGameSelection();
 restoreCharacterSelection();
-const character = new CharacterElement(selectedCharacterPath());
-const skiRun = new SkiRunElement();
-const racing = new RacingElement();
+const balancingGame = new BalancingGame(selectedCharacterPath());
+const skiRunGame = new SkiRunGame();
+const racingGame = new RacingGame();
+const games = [balancingGame, skiRunGame, racingGame];
 
-gamePanel.append(character, skiRun, racing);
+gamePanel.append(...games.map((game) => game.element));
+skiRunGame.connect();
+racingGame.connect();
 updateBackdrop();
 
-screen.addEventListener(BALANCE_EVENTS.LEFT_RIGHT, (event) => {
-  character.leftRight = event.detail.value;
-  skiRun.leftRight = event.detail.value;
-  racing.leftRight = event.detail.value;
+screen.addEventListener(GAME_CONTROL_EVENTS.LEFT_RIGHT, (event) => {
+  games.forEach((game) => {
+    game.leftRight = event.detail.value;
+  });
 });
 
-screen.addEventListener(BALANCE_EVENTS.FORWARD_BACK, (event) => {
-  character.forwardBack = event.detail.value;
-  skiRun.forwardBack = event.detail.value;
-  racing.forwardBack = event.detail.value;
+screen.addEventListener(GAME_CONTROL_EVENTS.FORWARD_BACK, (event) => {
+  games.forEach((game) => {
+    game.forwardBack = event.detail.value;
+  });
 });
 
 startButton.addEventListener("click", () => {
@@ -64,7 +68,7 @@ document.querySelectorAll('input[name="game"]').forEach((option) => {
 document.querySelectorAll('input[name="character"]').forEach((option) => {
   option.addEventListener("change", () => {
     settings.character = option.dataset.character;
-    character.imagePath = selectedCharacterPath();
+    balancingGame.imagePath = selectedCharacterPath();
     updateBackdrop();
   });
 });
@@ -111,8 +115,8 @@ async function startActivity(mode) {
     "racing-game",
     mode === "game" && settings.game === "racing",
   );
-  skiRun.active = mode === "game" && settings.game === "ski-run";
-  racing.active = mode === "game" && settings.game === "racing";
+  skiRunGame.active = mode === "game" && settings.game === "ski-run";
+  racingGame.active = mode === "game" && settings.game === "racing";
   menuScreen.hidden = true;
   screen.hidden = false;
 
@@ -120,8 +124,8 @@ async function startActivity(mode) {
 }
 
 function showMenu() {
-  skiRun.active = false;
-  racing.active = false;
+  skiRunGame.active = false;
+  racingGame.active = false;
   screen.hidden = true;
   menuScreen.hidden = false;
 

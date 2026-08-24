@@ -1,13 +1,21 @@
-export class CharacterElement extends HTMLElement {
+export class SpriteView {
   constructor(imagePath = "") {
-    super();
     this.#imagePath = imagePath;
-  }
-
-  connectedCallback() {
-    this.#render();
+    this.#element = document.createElement("div");
+    this.#element.className = "sprite";
+    this.#element.innerHTML = `
+      <div class="sprite-stage">
+        <div class="sprite-shadow" aria-hidden="true"></div>
+        <img class="sprite-image" alt="Selected game sprite" />
+      </div>
+    `;
+    this.#image = this.#element.querySelector(".sprite-image");
     this.#updateImage();
     this.#updateTransform();
+  }
+
+  get element() {
+    return this.#element;
   }
 
   get imagePath() {
@@ -40,29 +48,11 @@ export class CharacterElement extends HTMLElement {
   #leftRight = 0;
   #forwardBack = 0;
   #imagePath;
+  #element;
   #image;
-  #rendered = false;
-
-  #render() {
-    if (this.#rendered) {
-      return;
-    }
-
-    this.innerHTML = `
-      <div class="character-stage">
-        <div class="character-shadow" aria-hidden="true"></div>
-        <img class="character-image" alt="Selected game character" />
-      </div>
-    `;
-
-    this.#image = this.querySelector(".character-image");
-    this.#rendered = true;
-  }
 
   #updateImage() {
-    if (this.#image) {
-      this.#image.src = this.#imagePath;
-    }
+    this.#image.src = this.#imagePath;
   }
 
   #updateTransform() {
@@ -70,14 +60,12 @@ export class CharacterElement extends HTMLElement {
     const depthAngle = this.#forwardBack * 24;
     const shadowOffset = this.#forwardBack * 12;
 
-    this.style.setProperty("--sideways-angle", `${sidewaysAngle}deg`);
-    this.style.setProperty("--depth-angle", `${depthAngle}deg`);
-    this.style.setProperty("--shadow-offset", `${shadowOffset}px`);
+    this.#element.style.setProperty("--sideways-angle", `${sidewaysAngle}deg`);
+    this.#element.style.setProperty("--depth-angle", `${depthAngle}deg`);
+    this.#element.style.setProperty("--shadow-offset", `${shadowOffset}px`);
   }
 
   #clamp(value, min = -1, max = 1) {
     return Math.min(max, Math.max(min, Number(value) || 0));
   }
 }
-
-customElements.define("character-element", CharacterElement);

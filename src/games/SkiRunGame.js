@@ -6,9 +6,10 @@ const COURSE_LENGTH = SECTION_LENGTH * SECTION_COUNT;
 const DOWNHILL_GRADE = 0.14;
 const DOWNHILL_ANGLE = Math.atan(DOWNHILL_GRADE);
 
-export class SkiRunElement extends HTMLElement {
+export class SkiRunGame {
   constructor() {
-    super();
+    this.#element = document.createElement("div");
+    this.#element.className = "ski-run-game-view";
 
     this.#scene = new THREE.Scene();
     this.#scene.background = new THREE.Color(0xb9daf2);
@@ -21,7 +22,7 @@ export class SkiRunElement extends HTMLElement {
     this.#renderer = new THREE.WebGLRenderer({ antialias: true });
     this.#renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.#renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.append(this.#renderer.domElement);
+    this.#element.append(this.#renderer.domElement);
 
     this.#scene.add(new THREE.AmbientLight(0xffffff, 0.75));
     this.#scene.add(new THREE.HemisphereLight(0xffffff, 0xe5eff4, 1.8));
@@ -41,12 +42,22 @@ export class SkiRunElement extends HTMLElement {
     this.#resizeObserver = new ResizeObserver(() => this.#resize());
   }
 
-  connectedCallback() {
-    this.#resizeObserver.observe(this);
+  get element() {
+    return this.#element;
+  }
+
+  connect() {
+    if (this.#connected) return;
+
+    this.#connected = true;
+    this.#resizeObserver.observe(this.#element);
     this.#resize();
   }
 
-  disconnectedCallback() {
+  destroy() {
+    if (!this.#connected) return;
+
+    this.#connected = false;
     this.active = false;
     this.#resizeObserver.disconnect();
     this.#renderer.dispose();
@@ -72,6 +83,8 @@ export class SkiRunElement extends HTMLElement {
 
   #active = false;
   #camera;
+  #connected = false;
+  #element;
   #forwardBack = 0;
   #lastTime = 0;
   #leftRight = 0;
@@ -212,8 +225,8 @@ export class SkiRunElement extends HTMLElement {
   }
 
   #resize() {
-    const width = this.clientWidth;
-    const height = this.clientHeight;
+    const width = this.#element.clientWidth;
+    const height = this.#element.clientHeight;
     if (!width || !height) return;
 
     this.#camera.aspect = width / height;
@@ -221,5 +234,3 @@ export class SkiRunElement extends HTMLElement {
     this.#renderer.setSize(width, height, false);
   }
 }
-
-customElements.define("ski-run-element", SkiRunElement);
