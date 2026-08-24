@@ -5,6 +5,7 @@ const SECTION_COUNT = 7;
 const COURSE_LENGTH = SECTION_LENGTH * SECTION_COUNT;
 const DOWNHILL_GRADE = 0.14;
 const DOWNHILL_ANGLE = Math.atan(DOWNHILL_GRADE);
+const CONSTANT_SPEED = 20;
 
 export class SkiRunGame {
   constructor() {
@@ -81,6 +82,12 @@ export class SkiRunGame {
     this.#forwardBack = THREE.MathUtils.clamp(value, -1, 1);
   }
 
+  set speedMode(value) {
+    if (value === "constant" || value === "forward-lean") {
+      this.#speedMode = value;
+    }
+  }
+
   #active = false;
   #camera;
   #connected = false;
@@ -93,6 +100,7 @@ export class SkiRunGame {
   #scene;
   #sections = [];
   #speed = 0;
+  #speedMode = "forward-lean";
 
   #animate = (time) => {
     const delta = Math.min((time - this.#lastTime) / 1000 || 0, 0.05);
@@ -100,7 +108,8 @@ export class SkiRunGame {
 
     // Arrow Up produces a negative value, matching a forward lean.
     const forwardLean = Math.max(0, -this.#forwardBack);
-    const targetSpeed = forwardLean * 34;
+    const targetSpeed =
+      this.#speedMode === "constant" ? CONSTANT_SPEED : forwardLean * 34;
     this.#speed += (targetSpeed - this.#speed) * Math.min(1, delta * 3);
 
     for (const section of this.#sections) {

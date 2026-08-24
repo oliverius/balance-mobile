@@ -67,6 +67,23 @@
           </label>
         </fieldset>
 
+        <fieldset class="speed-picker" hidden>
+          <legend>Movement</legend>
+          <label class="speed-option">
+            <input type="radio" name="speed-mode" value="constant" />
+            <span class="menu-button">Constant speed</span>
+          </label>
+          <label class="speed-option">
+            <input
+              type="radio"
+              name="speed-mode"
+              value="forward-lean"
+              checked
+            />
+            <span class="menu-button">Lean forward to speed up</span>
+          </label>
+        </fieldset>
+
         <div class="menu-actions">
           <button class="menu-button start-button" type="button">Start</button>
           <button class="menu-button instructions-button" type="button">

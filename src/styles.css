@@ -35,6 +35,7 @@
 
 .menu-button:focus-visible,
 .character-option input:focus-visible + .menu-button,
+.speed-option input:focus-visible + .menu-button,
 .game-option input:focus-visible + .menu-button {
   outline: 4px solid var(--focus-ring);
   outline-offset: 3px;
@@ -91,6 +92,7 @@ body {
 }
 
 .character-picker legend,
+.speed-picker legend,
 .game-picker legend {
   position: absolute;
   width: 1px;
@@ -99,7 +101,8 @@ body {
   clip-path: inset(50%);
 }
 
-.character-picker {
+.character-picker,
+.speed-picker {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
@@ -108,25 +111,32 @@ body {
   border: 0;
 }
 
-.character-option input {
+.character-option input,
+.speed-option input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
 }
 
-.character-option span {
+.character-option span,
+.speed-option span {
   color: var(--control-primary);
   background: var(--control-soft);
   border: 3px solid transparent;
 }
 
 .character-option input:checked + span,
+.speed-option input:checked + span,
 .game-option input:checked + span,
 .direction-button[aria-pressed="true"],
 .sensitivity-band[aria-pressed="true"] {
   color: white;
   background: var(--control-active);
   border-color: var(--control-primary);
+}
+
+.speed-picker {
+  grid-template-columns: repeat(2, 1fr);
 }
 
 .game-option input {

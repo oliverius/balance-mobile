@@ -3,6 +3,7 @@ import * as THREE from "three";
 const SECTION_LENGTH = 42;
 const SECTION_COUNT = 7;
 const COURSE_LENGTH = SECTION_LENGTH * SECTION_COUNT;
+const CONSTANT_SPEED = 20;
 
 export class RacingGame {
   constructor() {
@@ -77,6 +78,12 @@ export class RacingGame {
     this.#forwardBack = THREE.MathUtils.clamp(value, -1, 1);
   }
 
+  set speedMode(value) {
+    if (value === "constant" || value === "forward-lean") {
+      this.#speedMode = value;
+    }
+  }
+
   #active = false;
   #camera;
   #connected = false;
@@ -89,13 +96,15 @@ export class RacingGame {
   #scene;
   #sections = [];
   #speed = 0;
+  #speedMode = "forward-lean";
 
   #animate = (time) => {
     const delta = Math.min((time - this.#lastTime) / 1000 || 0, 0.05);
     this.#lastTime = time;
 
     const forwardLean = Math.max(0, -this.#forwardBack);
-    const targetSpeed = forwardLean * 34;
+    const targetSpeed =
+      this.#speedMode === "constant" ? CONSTANT_SPEED : forwardLean * 34;
     this.#speed += (targetSpeed - this.#speed) * Math.min(1, delta * 3);
 
     for (const section of this.#sections) {

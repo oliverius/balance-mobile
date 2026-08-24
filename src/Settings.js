@@ -4,6 +4,7 @@ const CONFIGURATION = {
     sensitivity: 1,
     game: "character-balance",
     character: "claudia",
+    speedMode: "forward-lean",
     reverseLeftRight: true,
   },
   games: {
@@ -98,6 +99,19 @@ export class Settings {
 
   get selectedCharacter() {
     return CONFIGURATION.games["character-balance"].characters[this.character];
+  }
+
+  get speedMode() {
+    const value = this.#load().speedMode;
+    return value === "constant" || value === "forward-lean"
+      ? value
+      : CONFIGURATION.defaults.speedMode;
+  }
+
+  set speedMode(value) {
+    if (value === "constant" || value === "forward-lean") {
+      this.#save({ speedMode: value });
+    }
   }
 
   get reverseLeftRight() {

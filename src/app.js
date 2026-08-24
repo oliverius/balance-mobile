@@ -11,6 +11,7 @@ const screen = document.querySelector(".screen");
 const gamePanel = document.querySelector(".game-panel");
 const menuScreen = document.querySelector(".menu-screen");
 const characterPicker = document.querySelector(".character-picker");
+const speedPicker = document.querySelector(".speed-picker");
 const startButton = document.querySelector(".start-button");
 const configurationButton = document.querySelector(".configuration-button");
 const menuButton = document.querySelector("#return-to-menu");
@@ -27,10 +28,13 @@ gamePanel.prepend(controlsView.configurationElement);
 controlsView.connect();
 restoreGameSelection();
 restoreCharacterSelection();
+restoreSpeedModeSelection();
 const balancingGame = new BalancingGame(selectedCharacterPath());
 const skiRunGame = new SkiRunGame();
 const racingGame = new RacingGame();
 const games = [balancingGame, skiRunGame, racingGame];
+skiRunGame.speedMode = settings.speedMode;
+racingGame.speedMode = settings.speedMode;
 
 gamePanel.append(...games.map((game) => game.element));
 skiRunGame.connect();
@@ -60,8 +64,16 @@ configurationButton.addEventListener("click", () => {
 document.querySelectorAll('input[name="game"]').forEach((option) => {
   option.addEventListener("change", () => {
     settings.game = option.value;
-    updateCharacterPicker();
+    updateGameOptions();
     updateBackdrop();
+  });
+});
+
+document.querySelectorAll('input[name="speed-mode"]').forEach((option) => {
+  option.addEventListener("change", () => {
+    settings.speedMode = option.value;
+    skiRunGame.speedMode = settings.speedMode;
+    racingGame.speedMode = settings.speedMode;
   });
 });
 
@@ -134,8 +146,9 @@ function showMenu() {
   }
 }
 
-function updateCharacterPicker() {
+function updateGameOptions() {
   characterPicker.hidden = settings.game !== "character-balance";
+  speedPicker.hidden = !["ski-run", "racing"].includes(settings.game);
 }
 
 function selectedCharacterPath() {
@@ -158,12 +171,19 @@ function restoreCharacterSelection() {
   option.checked = true;
 }
 
+function restoreSpeedModeSelection() {
+  const option = document.querySelector(
+    `input[name="speed-mode"][value="${settings.speedMode}"]`,
+  );
+  option.checked = true;
+}
+
 function restoreGameSelection() {
   const option = document.querySelector(
     `input[name="game"][value="${settings.game}"]`,
   );
   option.checked = true;
-  updateCharacterPicker();
+  updateGameOptions();
 }
 
 async function enterFullscreen() {
