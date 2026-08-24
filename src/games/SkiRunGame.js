@@ -25,6 +25,13 @@ export class SkiRunGame {
     this.#renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.#element.append(this.#renderer.domElement);
 
+    this.#rider = document.createElement("img");
+    this.#rider.className = "game-rider skier-rider";
+    this.#rider.src = "media/skirun/skier.png";
+    this.#rider.alt = "";
+    this.#rider.setAttribute("aria-hidden", "true");
+    this.#element.append(this.#rider);
+
     this.#scene.add(new THREE.AmbientLight(0xffffff, 0.75));
     this.#scene.add(new THREE.HemisphereLight(0xffffff, 0xe5eff4, 1.8));
     const sunlight = new THREE.DirectionalLight(0xfff4dc, 1.25);
@@ -76,6 +83,7 @@ export class SkiRunGame {
 
   set leftRight(value) {
     this.#leftRight = THREE.MathUtils.clamp(value, -1, 1);
+    this.#rider.style.setProperty("--rider-lean", `${this.#leftRight * 7}deg`);
   }
 
   set forwardBack(value) {
@@ -97,6 +105,7 @@ export class SkiRunGame {
   #leftRight = 0;
   #renderer;
   #resizeObserver;
+  #rider;
   #scene;
   #sections = [];
   #speed = 0;

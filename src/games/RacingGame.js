@@ -23,6 +23,13 @@ export class RacingGame {
     this.#renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.#element.append(this.#renderer.domElement);
 
+    this.#rider = document.createElement("img");
+    this.#rider.className = "game-rider motorbike-rider";
+    this.#rider.src = "media/racing/motorbike.png";
+    this.#rider.alt = "";
+    this.#rider.setAttribute("aria-hidden", "true");
+    this.#element.append(this.#rider);
+
     this.#scene.add(new THREE.HemisphereLight(0xffd3ba, 0x493d78, 2.6));
     const sunlight = new THREE.DirectionalLight(0xffefb0, 3.2);
     sunlight.position.set(-20, 35, 15);
@@ -72,6 +79,7 @@ export class RacingGame {
 
   set leftRight(value) {
     this.#leftRight = THREE.MathUtils.clamp(value, -1, 1);
+    this.#rider.style.setProperty("--rider-lean", `${this.#leftRight * 7}deg`);
   }
 
   set forwardBack(value) {
@@ -93,6 +101,7 @@ export class RacingGame {
   #leftRight = 0;
   #renderer;
   #resizeObserver;
+  #rider;
   #scene;
   #sections = [];
   #speed = 0;

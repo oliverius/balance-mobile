@@ -550,6 +550,7 @@ figcaption {
 }
 
 :is(.ski-run-game-view, .racing-game-view) {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
@@ -565,6 +566,31 @@ figcaption {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.game-rider {
+  position: absolute;
+  z-index: 1;
+  bottom: -2%;
+  left: 50%;
+  display: block;
+  width: auto;
+  max-width: 46%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 8px #172b3059);
+  transform: translateX(-50%) rotate(var(--rider-lean, 0deg));
+  transform-origin: 50% 90%;
+  transition: transform 80ms linear;
+  user-select: none;
+}
+
+.motorbike-rider {
+  height: min(72%, 620px);
+}
+
+.skier-rider {
+  height: min(76%, 650px);
 }
 
 /* ============================== SPRITE VIEW ============================== */
