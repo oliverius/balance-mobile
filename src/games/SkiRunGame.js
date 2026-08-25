@@ -3,7 +3,7 @@ import * as THREE from "three";
 const SECTION_LENGTH = 42;
 const SECTION_COUNT = 7;
 const COURSE_LENGTH = SECTION_LENGTH * SECTION_COUNT;
-const DOWNHILL_GRADE = 0.14;
+const DOWNHILL_GRADE = 0.2;
 const DOWNHILL_ANGLE = Math.atan(DOWNHILL_GRADE);
 const CONSTANT_SPEED = 20;
 
@@ -16,9 +16,11 @@ export class SkiRunGame {
     this.#scene.background = new THREE.Color(0xb9daf2);
     this.#scene.fog = new THREE.Fog(0xb9daf2, 35, 185);
 
-    this.#camera = new THREE.PerspectiveCamera(58, 1, 0.1, 250);
+    this.#camera = new THREE.PerspectiveCamera(68, 1, 0.1, 250);
     this.#camera.position.set(0, 8, 13);
-    this.#camera.lookAt(0, -6, -32);
+    // Look along the fall line rather than into the snow. A downward camera
+    // angle steeper than the piste makes the ground appear to rise uphill.
+    this.#camera.lookAt(0, -4, -52);
 
     this.#renderer = new THREE.WebGLRenderer({ antialias: true });
     this.#renderer.setPixelRatio(Math.min(devicePixelRatio, 2));

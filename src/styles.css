@@ -643,7 +643,8 @@ figcaption {
 }
 
 .skier-rider {
-  height: min(76%, 650px);
+  bottom: 10%;
+  height: min(56%, 520px);
 }
 
 /* ============================== SPRITE VIEW ============================== */
