@@ -17,7 +17,7 @@ export class GameControls extends EventTarget {
     smoothing = 0.18,
     calibration = { x: 0, y: 0 },
     sensitivity = 1,
-    reverseLeftRight = true,
+    horizontalSensorDirection = "right-left",
   } = {}) {
     super();
 
@@ -28,10 +28,10 @@ export class GameControls extends EventTarget {
       y: Number.isFinite(calibration.y) ? calibration.y : 0,
     };
     this.sensitivity = sensitivity;
-    this.reverseLeftRight = reverseLeftRight;
+    this.horizontalSensorDirection = horizontalSensorDirection;
   }
 
-  reverseLeftRight;
+  horizontalSensorDirection;
 
   get sensitivity() {
     return this.#sensitivity;
@@ -199,7 +199,9 @@ export class GameControls extends EventTarget {
     const leftRight =
       this.#leftRight +
       (this.#clamp(
-        ((this.reverseLeftRight ? -adjusted.x : adjusted.x) *
+        ((this.horizontalSensorDirection === "right-left"
+          ? -adjusted.x
+          : adjusted.x) *
           this.sensitivity) /
           this.motionRange,
       ) -

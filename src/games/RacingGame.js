@@ -25,7 +25,7 @@ export class RacingGame {
 
     this.#rider = document.createElement("img");
     this.#rider.className = "game-rider motorbike-rider";
-    this.#rider.src = "media/racing/motorbike.png";
+    this.#rider.src = "media/games/racing/motorbike.png";
     this.#rider.alt = "";
     this.#rider.setAttribute("aria-hidden", "true");
     this.#element.append(this.#rider);
@@ -105,7 +105,7 @@ export class RacingGame {
   #scene;
   #sections = [];
   #speed = 0;
-  #speedMode = "forward-lean";
+  #speedMode = "constant";
 
   #animate = (time) => {
     const delta = Math.min((time - this.#lastTime) / 1000 || 0, 0.05);

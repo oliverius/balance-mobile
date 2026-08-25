@@ -27,7 +27,7 @@ export class SkiRunGame {
 
     this.#rider = document.createElement("img");
     this.#rider.className = "game-rider skier-rider";
-    this.#rider.src = "media/skirun/skier.png";
+    this.#rider.src = "media/games/skirun/skier.png";
     this.#rider.alt = "";
     this.#rider.setAttribute("aria-hidden", "true");
     this.#element.append(this.#rider);
@@ -109,7 +109,7 @@ export class SkiRunGame {
   #scene;
   #sections = [];
   #speed = 0;
-  #speedMode = "forward-lean";
+  #speedMode = "constant";
 
   #animate = (time) => {
     const delta = Math.min((time - this.#lastTime) / 1000 || 0, 0.05);

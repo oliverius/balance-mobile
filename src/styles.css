@@ -58,6 +58,7 @@ body {
 }
 
 .menu-screen {
+  position: relative;
   display: grid;
   width: 100vw;
   min-height: 100dvh;
@@ -66,6 +67,37 @@ body {
   background:
     radial-gradient(circle at 50% 20%, #ffffff 0 8%, transparent 40%),
     linear-gradient(145deg, #e6f0eb, #f3efe6);
+}
+
+.github-link {
+  position: absolute;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: grid;
+  width: 44px;
+  height: 44px;
+  color: var(--control-primary);
+  background: #ffffffb8;
+  border: 1px solid #d7e2db;
+  border-radius: 50%;
+  box-shadow: 0 5px 16px #315f6824;
+  place-items: center;
+  transition: transform 140ms ease, background 140ms ease;
+}
+
+.github-link:hover {
+  background: white;
+  transform: translateY(-2px);
+}
+
+.github-link:focus-visible {
+  outline: 4px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.github-link svg {
+  width: 25px;
+  height: 25px;
 }
 
 .menu-card {
@@ -219,6 +251,8 @@ body {
 
 .instructions-dialog {
   width: min(calc(100% - 32px), 620px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
   padding: 0;
   color: #24333b;
   background: white;
@@ -246,6 +280,25 @@ body {
   gap: 12px;
   padding-left: 1.4em;
   line-height: 1.45;
+}
+
+.placement-guide {
+  margin: 0 0 24px;
+}
+
+.placement-guide img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #d7e2db;
+  border-radius: 14px;
+}
+
+.placement-guide figcaption {
+  margin-top: 10px;
+  color: #526b72;
+  font-size: 0.85rem;
+  line-height: 1.4;
 }
 
 .safety-note {

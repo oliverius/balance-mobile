@@ -33,8 +33,8 @@ const balancingGame = new BalancingGame(selectedCharacterPath());
 const skiRunGame = new SkiRunGame();
 const racingGame = new RacingGame();
 const games = [balancingGame, skiRunGame, racingGame];
-skiRunGame.speedMode = settings.speedMode;
-racingGame.speedMode = settings.speedMode;
+skiRunGame.speedMode = settings.speedModeFor("ski-run");
+racingGame.speedMode = settings.speedModeFor("racing");
 
 gamePanel.append(...games.map((game) => game.element));
 skiRunGame.connect();
@@ -65,6 +65,7 @@ document.querySelectorAll('input[name="game"]').forEach((option) => {
   option.addEventListener("change", () => {
     settings.game = option.value;
     updateGameOptions();
+    restoreSpeedModeSelection();
     updateBackdrop();
   });
 });
@@ -72,8 +73,11 @@ document.querySelectorAll('input[name="game"]').forEach((option) => {
 document.querySelectorAll('input[name="speed-mode"]').forEach((option) => {
   option.addEventListener("change", () => {
     settings.speedMode = option.value;
-    skiRunGame.speedMode = settings.speedMode;
-    racingGame.speedMode = settings.speedMode;
+    if (settings.game === "ski-run") {
+      skiRunGame.speedMode = settings.speedMode;
+    } else if (settings.game === "racing") {
+      racingGame.speedMode = settings.speedMode;
+    }
   });
 });
 

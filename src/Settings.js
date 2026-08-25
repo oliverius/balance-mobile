@@ -1,38 +1,42 @@
-const CONFIGURATION = {
-  defaults: {
+const DEFAULTS = {
+  motion: {
     calibration: { x: 0, y: 0 },
-    sensitivity: 1,
-    game: "character-balance",
-    character: "claudia",
-    speedMode: "forward-lean",
-    reverseLeftRight: true,
+    sensitivity: { band: "medium", value: 5 },
+    horizontalDirection: "right-left",
   },
   games: {
-    "character-balance": {
-      characters: {
-        claudia: {
-          id: "claudia",
-          imagePath: "media/character-balance/characters/claudia.png",
-          backdropPath:
-            "media/character-balance/backdrops/claudia-backdrop.jpg",
-        },
-        taylor: {
-          id: "taylor",
-          imagePath: "media/character-balance/characters/taylor.png",
-          backdropPath:
-            "media/character-balance/backdrops/taylor-backdrop.jpg",
-        },
-        olivia: {
-          id: "olivia",
-          imagePath: "media/character-balance/characters/olivia.png",
-          backdropPath:
-            "media/character-balance/backdrops/olivia-backdrop.jpg",
-        },
+    selected: "character-balance",
+    "character-balance": { character: "claudia" },
+    "ski-run": { speedMode: "constant" },
+    racing: { speedMode: "constant" },
+  },
+};
+
+const GAME_CATALOG = {
+  "character-balance": {
+    characters: {
+      claudia: {
+        id: "claudia",
+        imagePath: "media/games/character-balance/characters/claudia.png",
+        backdropPath:
+          "media/games/character-balance/backdrops/claudia-backdrop.jpg",
+      },
+      taylor: {
+        id: "taylor",
+        imagePath: "media/games/character-balance/characters/taylor.png",
+        backdropPath:
+          "media/games/character-balance/backdrops/taylor-backdrop.jpg",
+      },
+      olivia: {
+        id: "olivia",
+        imagePath: "media/games/character-balance/characters/olivia.png",
+        backdropPath:
+          "media/games/character-balance/backdrops/olivia-backdrop.jpg",
       },
     },
-    "ski-run": {},
-    racing: {},
   },
+  "ski-run": {},
+  racing: {},
 };
 
 export class Settings {
@@ -46,96 +50,134 @@ export class Settings {
   }
 
   get calibration() {
-    const calibration = this.#load().calibration;
+    const calibration = this.#load().motion?.calibration;
     return calibration &&
       Number.isFinite(calibration.x) &&
       Number.isFinite(calibration.y)
       ? calibration
-      : { ...CONFIGURATION.defaults.calibration };
+      : { ...DEFAULTS.motion.calibration };
   }
 
   set calibration(value) {
     if (value && Number.isFinite(value.x) && Number.isFinite(value.y)) {
-      this.#save({ calibration: value });
+      this.#saveMotionChanges({ calibration: value });
     }
   }
 
   get sensitivity() {
-    const value = this.#load().sensitivity;
-    return Number.isFinite(value)
-      ? value
-      : CONFIGURATION.defaults.sensitivity;
+    const value = this.#load().motion?.sensitivity;
+
+    if (this.#isSensitivity(value)) {
+      return value;
+    }
+
+    return { ...DEFAULTS.motion.sensitivity };
   }
 
   set sensitivity(value) {
-    if (Number.isFinite(value)) {
-      this.#save({ sensitivity: value });
+    if (this.#isSensitivity(value)) {
+      this.#saveMotionChanges({
+        sensitivity: { band: value.band, value: value.value },
+      });
     }
   }
 
   get game() {
-    const value = this.#load().game;
-    return this.#hasGame(value) ? value : CONFIGURATION.defaults.game;
+    const value = this.#load().games?.selected;
+    return this.#hasGame(value) ? value : DEFAULTS.games.selected;
   }
 
   set game(value) {
     if (this.#hasGame(value)) {
-      this.#save({ game: value });
+      this.#saveGameChanges({ selected: value });
     }
   }
 
   get character() {
-    const value = this.#load().character;
+    const value = this.#load().games?.["character-balance"]?.character;
     return this.#hasCharacter(value)
       ? value
-      : CONFIGURATION.defaults.character;
+      : DEFAULTS.games["character-balance"].character;
   }
 
   set character(value) {
     if (this.#hasCharacter(value)) {
-      this.#save({ character: value });
+      const games = this.#load().games ?? {};
+      this.#saveGameChanges({
+        "character-balance": {
+          ...games["character-balance"],
+          character: value,
+        },
+      });
     }
   }
 
   get selectedCharacter() {
-    return CONFIGURATION.games["character-balance"].characters[this.character];
+    return GAME_CATALOG["character-balance"].characters[this.character];
   }
 
   get speedMode() {
-    const value = this.#load().speedMode;
+    return this.speedModeFor(this.game);
+  }
+
+  speedModeFor(gameId) {
+    const stored = this.#load();
+    const value = stored.games?.[gameId]?.speedMode;
     return value === "constant" || value === "forward-lean"
       ? value
-      : CONFIGURATION.defaults.speedMode;
+      : (DEFAULTS.games[gameId]?.speedMode ?? "constant");
   }
 
   set speedMode(value) {
+    this.setSpeedModeFor(this.game, value);
+  }
+
+  setSpeedModeFor(gameId, value) {
     if (value === "constant" || value === "forward-lean") {
-      this.#save({ speedMode: value });
+      const games = this.#load().games ?? {};
+      this.#saveGameChanges({
+        [gameId]: { ...games[gameId], speedMode: value },
+      });
     }
   }
 
-  get reverseLeftRight() {
-    const value = this.#load().reverseLeftRight;
-    return typeof value === "boolean"
-      ? value
-      : CONFIGURATION.defaults.reverseLeftRight;
+  get horizontalSensorDirection() {
+    const value = this.#load().motion?.horizontalDirection;
+
+    if (value === "left-right" || value === "right-left") {
+      return value;
+    }
+
+    return DEFAULTS.motion.horizontalDirection;
   }
 
-  set reverseLeftRight(value) {
-    this.#save({ reverseLeftRight: Boolean(value) });
+  set horizontalSensorDirection(value) {
+    if (value === "left-right" || value === "right-left") {
+      this.#saveMotionChanges({ horizontalDirection: value });
+    }
   }
 
   #storageKey;
   #storage;
 
   #hasGame(id) {
-    return Object.hasOwn(CONFIGURATION.games, id);
+    return Object.hasOwn(GAME_CATALOG, id);
   }
 
   #hasCharacter(id) {
     return Object.hasOwn(
-      CONFIGURATION.games["character-balance"].characters,
+      GAME_CATALOG["character-balance"].characters,
       id,
+    );
+  }
+
+  #isSensitivity(value) {
+    return (
+      value &&
+      ["low", "medium", "high"].includes(value.band) &&
+      Number.isInteger(value.value) &&
+      value.value >= 1 &&
+      value.value <= 10
     );
   }
 
@@ -156,5 +198,13 @@ export class Settings {
     } catch {
       // The game remains usable if private browsing blocks local storage.
     }
+  }
+
+  #saveGameChanges(changes) {
+    this.#save({ games: { ...(this.#load().games ?? {}), ...changes } });
+  }
+
+  #saveMotionChanges(changes) {
+    this.#save({ motion: { ...(this.#load().motion ?? {}), ...changes } });
   }
 }

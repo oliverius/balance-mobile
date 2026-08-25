@@ -1,12 +1,13 @@
 import { GAME_CONTROL_EVENTS, GameControls } from "../GameControls.js";
 
-// Every band occupies the full slider width. This gives coarse control over
-// the type of balance board, followed by fine control within that useful range.
-const SENSITIVITY_RANGES = Object.freeze({
-  low: { min: 1, max: 10 },
-  medium: { min: 11, max: 20 },
-  high: { min: 21, max: 30 },
-});
+const SENSITIVITY_BANDS = Object.freeze(["low", "medium", "high"]);
+const SENSITIVITY_STEPS_PER_BAND = 10;
+
+function effectiveSensitivity({ band, value }) {
+  // The controller's fixed 1-30 range is divided into three ten-step bands:
+  // low maps to 1-10, medium to 11-20, and high to 21-30.
+  return SENSITIVITY_BANDS.indexOf(band) * SENSITIVITY_STEPS_PER_BAND + value;
+}
 
 export class GameControlsView {
   constructor(settings) {
@@ -15,10 +16,11 @@ export class GameControlsView {
     }
 
     this.#settings = settings;
+    this.#sensitivity = settings.sensitivity;
     this.#controls = new GameControls({
       calibration: settings.calibration,
-      sensitivity: settings.sensitivity,
-      reverseLeftRight: settings.reverseLeftRight,
+      sensitivity: effectiveSensitivity(this.#sensitivity),
+      horizontalSensorDirection: settings.horizontalSensorDirection,
     });
     this.#element = document.createElement("section");
     this.#render();
@@ -39,7 +41,7 @@ export class GameControlsView {
     }
 
     this.#connected = true;
-    this.#updateReverseButtons();
+    this.#updateDirectionButtons();
 
     this.#controls.addEventListener(
       GAME_CONTROL_EVENTS.LEFT_RIGHT,
@@ -51,8 +53,8 @@ export class GameControlsView {
     );
     this.#motionButton.addEventListener("click", this.#motionButtonListener);
     this.#calibrateButton.addEventListener("click", this.#calibrateListener);
-    this.#reverseButtons.forEach((button) => {
-      button.addEventListener("click", this.#reverseListener);
+    this.#directionButtons.forEach((button) => {
+      button.addEventListener("click", this.#directionListener);
     });
     this.#sensitivityInput.addEventListener(
       "input",
@@ -101,8 +103,8 @@ export class GameControlsView {
       "click",
       this.#calibrateListener,
     );
-    this.#reverseButtons.forEach((button) => {
-      button.removeEventListener("click", this.#reverseListener);
+    this.#directionButtons.forEach((button) => {
+      button.removeEventListener("click", this.#directionListener);
     });
     this.#sensitivityInput.removeEventListener(
       "input",
@@ -126,9 +128,10 @@ export class GameControlsView {
   #motionButton;
   #status;
   #calibrateButton;
-  #reverseButtons;
+  #directionButtons;
   #sensitivityInput;
   #sensitivityButtons;
+  #sensitivity;
   #settingStatus;
   #configurationControls;
   #calibrationTimer = null;
@@ -156,48 +159,43 @@ export class GameControlsView {
     this.#calibrate("Current position is now the centre.");
   };
 
-  #reverseListener = (event) => {
-    this.#controls.reverseLeftRight =
-      event.currentTarget.dataset.reversed === "true";
-    this.#settings.reverseLeftRight = this.#controls.reverseLeftRight;
-    this.#updateReverseButtons();
+  #directionListener = (event) => {
+    this.#controls.horizontalSensorDirection =
+      event.currentTarget.dataset.sensorDirection;
+    this.#settings.horizontalSensorDirection =
+      this.#controls.horizontalSensorDirection;
+    this.#updateDirectionButtons();
   };
 
   #sensitivityInputListener = (event) => {
-    this.#controls.sensitivity = Number(event.target.value);
+    this.#sensitivity = {
+      ...this.#sensitivity,
+      value: Number(event.target.value),
+    };
+    this.#controls.sensitivity = effectiveSensitivity(this.#sensitivity);
     this.#settingStatus.textContent = "Sensitivity adjusted.";
   };
 
   #sensitivityChangeListener = () => {
-    this.#settings.sensitivity = this.#controls.sensitivity;
+    this.#settings.sensitivity = this.#sensitivity;
     this.#calibrate("Sensitivity saved and current position calibrated.");
   };
 
   #sensitivityBandListener = (event) => {
-    const currentRange = this.#activeSensitivityRange();
-    const nextRange = SENSITIVITY_RANGES[event.currentTarget.dataset.band];
-    const position =
-      (this.#controls.sensitivity - currentRange.min) /
-      (currentRange.max - currentRange.min);
-    const sensitivity =
-      nextRange.min + position * (nextRange.max - nextRange.min);
-
-    // Retain the thumb's relative position so changing bands changes scale,
-    // rather than unexpectedly jumping from gentle to responsive within it.
-    this.#sensitivityInput.min = nextRange.min;
-    this.#sensitivityInput.max = nextRange.max;
-    this.#sensitivityInput.value = sensitivity.toFixed(1);
-    this.#controls.sensitivity = sensitivity;
-    this.#updateSensitivityButtons(event.currentTarget.dataset.band);
-    this.#settings.sensitivity = this.#controls.sensitivity;
+    this.#sensitivity = {
+      ...this.#sensitivity,
+      band: event.currentTarget.dataset.band,
+    };
+    this.#controls.sensitivity = effectiveSensitivity(this.#sensitivity);
+    this.#updateSensitivityButtons(this.#sensitivity.band);
+    this.#settings.sensitivity = this.#sensitivity;
     this.#calibrate("Sensitivity saved and current position calibrated.");
   };
 
   #render() {
     this.#element.classList.add("balance-panel");
     this.#element.setAttribute("aria-label", "Balance feedback");
-    const activeBand = this.#activeSensitivityBand();
-    const activeRange = SENSITIVITY_RANGES[activeBand];
+    const activeBand = this.#sensitivity.band;
 
     this.#element.innerHTML = `
       <header>
@@ -245,13 +243,13 @@ export class GameControlsView {
             <button
               class="menu-button direction-button"
               type="button"
-              data-reversed="false"
+              data-sensor-direction="left-right"
               aria-pressed="false"
             >Left &ndash; Right</button>
             <button
               class="menu-button direction-button"
               type="button"
-              data-reversed="true"
+              data-sensor-direction="right-left"
               aria-pressed="true"
             >Right &ndash; Left</button>
           </div>
@@ -265,7 +263,7 @@ export class GameControlsView {
         <div class="sensitivity-control">
           <span id="sensitivity-label">Sensitivity</span>
           <div class="sensitivity-bands" role="group" aria-label="Sensitivity range">
-            ${Object.keys(SENSITIVITY_RANGES)
+            ${SENSITIVITY_BANDS
               .map(
                 (band) => `
                   <button
@@ -281,10 +279,10 @@ export class GameControlsView {
           <input
             class="sensitivity-input"
             type="range"
-            min="${activeRange.min}"
-            max="${activeRange.max}"
-            step="0.1"
-            value="${this.#controls.sensitivity}"
+            min="1"
+            max="10"
+            step="1"
+            value="${this.#sensitivity.value}"
             aria-labelledby="sensitivity-label"
           />
           <span class="sensitivity-labels" aria-hidden="true">
@@ -307,29 +305,14 @@ export class GameControlsView {
     this.#motionButton = this.#element.querySelector(".motion-button");
     this.#status = this.#element.querySelector(".status");
     this.#calibrateButton = this.#element.querySelector(".calibrate-button");
-    this.#reverseButtons = this.#element.querySelectorAll(".direction-button");
+    this.#directionButtons =
+      this.#element.querySelectorAll(".direction-button");
     this.#sensitivityInput = this.#element.querySelector(".sensitivity-input");
     this.#sensitivityButtons = this.#element.querySelectorAll(".sensitivity-band");
     this.#settingStatus = this.#element.querySelector(".setting-status");
     this.#configurationControls = this.#element.querySelector(
       ".configuration-controls",
     );
-  }
-
-  #activeSensitivityBand() {
-    if (this.#controls.sensitivity >= SENSITIVITY_RANGES.high.min) {
-      return "high";
-    }
-
-    if (this.#controls.sensitivity >= SENSITIVITY_RANGES.medium.min) {
-      return "medium";
-    }
-
-    return "low";
-  }
-
-  #activeSensitivityRange() {
-    return SENSITIVITY_RANGES[this.#activeSensitivityBand()];
   }
 
   #updateSensitivityButtons(activeBand) {
@@ -341,12 +324,12 @@ export class GameControlsView {
     });
   }
 
-  #updateReverseButtons() {
-    const isReversed = this.#controls.reverseLeftRight;
-    this.#reverseButtons.forEach((button) => {
+  #updateDirectionButtons() {
+    const direction = this.#controls.horizontalSensorDirection;
+    this.#directionButtons.forEach((button) => {
       button.setAttribute(
         "aria-pressed",
-        String((button.dataset.reversed === "true") === isReversed),
+        String(button.dataset.sensorDirection === direction),
       );
     });
   }
