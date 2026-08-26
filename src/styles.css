@@ -765,6 +765,25 @@ figcaption {
   }
 }
 
+@media (max-width: 700px) {
+  .menu-card {
+    position: relative;
+  }
+
+  .github-link {
+    top: 16px;
+    right: 16px;
+    bottom: auto;
+    width: 34px;
+    height: 34px;
+  }
+
+  .github-link svg {
+    width: 19px;
+    height: 19px;
+  }
+}
+
 @media (max-width: 700px) and (orientation: portrait) {
   .screen {
     grid-template-columns: 1fr;
