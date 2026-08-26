@@ -1,17 +1,23 @@
 # Balance Game
 
-> **Work in progress:** This project is at an early prototype stage and is not yet a finished game.
-
 [![Open live demo](https://img.shields.io/badge/Open-Live_Demo-4f7c82?style=for-the-badge)](https://oliverius.github.io/balancegame/)
 
-Balance Game is a small browser-based activity intended to help my daughter, who has cerebral palsy, practise her balance through immediate visual feedback.
+Balance Game is a browser-based collection of three activities intended to help my daughter, who has cerebral palsy, practise her balance through immediate visual feedback.
 
 A mobile phone is placed horizontally at the front of a slightly compressible physio foam board, with the screen cast to a television. When she shifts her weight between her legs, the foam tilts the phone slightly. The game reads that movement from the phone's motion sensor and displays it on the larger screen.
 
-The current prototype divides the display into two areas:
+The display is divided into two areas:
 
 - The left third contains left/right and forward/back balance gauges. Red markers show the movement detected by the phone.
-- The remaining two thirds are reserved for a future character-based game that will make the exercise more engaging.
+- The remaining two thirds show the selected game and respond immediately to the player's movement.
+
+Three games are included:
+
+- **Characters** — balance one of three characters against a colourful backdrop.
+- **Ski Run** — steer a skier down a snowy course.
+- **Racing** — guide a motorbike along a road.
+
+Ski Run and Racing can move at a constant speed or use a forward lean to control speed. A loading message is displayed while each game prepares its images and graphics.
 
 Arrow keys simulate sensor movement when testing on a desktop computer.
 
