@@ -249,6 +249,26 @@ body {
   display: none;
 }
 
+.loading-overlay {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  color: white;
+  background: #172b30cc;
+  place-items: center;
+}
+
+.loading-overlay p {
+  margin: 0;
+  padding: 16px 24px;
+  font-size: clamp(1.2rem, 4vw, 1.7rem);
+  font-weight: 800;
+  background: var(--control-primary);
+  border-radius: 16px;
+  box-shadow: 0 8px 28px #172b3066;
+}
+
 .instructions-dialog {
   width: min(calc(100% - 32px), 620px);
   max-height: calc(100dvh - 32px);

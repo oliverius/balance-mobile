@@ -10,6 +10,7 @@ const settings = new Settings("oliverius.balancegame");
 const screen = document.querySelector(".screen");
 const gamePanel = document.querySelector(".game-panel");
 const menuScreen = document.querySelector(".menu-screen");
+const loadingOverlay = document.querySelector(".loading-overlay");
 const characterPicker = document.querySelector(".character-picker");
 const speedPicker = document.querySelector(".speed-picker");
 const startButton = document.querySelector(".start-button");
@@ -117,26 +118,41 @@ document.addEventListener("webkitfullscreenchange", () => {
 });
 
 async function startActivity(mode) {
+  const isGame = mode === "game";
   screen.classList.toggle("configuration-mode", mode === "configuration");
-  screen.classList.toggle("game-mode", mode === "game");
+  screen.classList.toggle("game-mode", isGame);
   screen.classList.toggle(
     "character-balance-game",
-    mode === "game" && settings.game === "character-balance",
+    isGame && settings.game === "character-balance",
   );
   screen.classList.toggle(
     "ski-run-game",
-    mode === "game" && settings.game === "ski-run",
+    isGame && settings.game === "ski-run",
   );
   screen.classList.toggle(
     "racing-game",
-    mode === "game" && settings.game === "racing",
+    isGame && settings.game === "racing",
   );
-  skiRunGame.active = mode === "game" && settings.game === "ski-run";
-  racingGame.active = mode === "game" && settings.game === "racing";
+  skiRunGame.active = false;
+  racingGame.active = false;
+  loadingOverlay.hidden = !isGame;
+  gamePanel.setAttribute("aria-busy", String(isGame));
   menuScreen.hidden = true;
   screen.hidden = false;
 
-  await enterFullscreen();
+  const fullscreenRequest = enterFullscreen();
+
+  if (isGame) {
+    await nextPaint();
+    await Promise.all(selectedGameAssetPaths().map(loadImage));
+    skiRunGame.active = settings.game === "ski-run";
+    racingGame.active = settings.game === "racing";
+    await nextPaint();
+    loadingOverlay.hidden = true;
+    gamePanel.setAttribute("aria-busy", "false");
+  }
+
+  await fullscreenRequest;
 }
 
 function showMenu() {
@@ -157,6 +173,34 @@ function updateGameOptions() {
 
 function selectedCharacterPath() {
   return settings.selectedCharacter.imagePath;
+}
+
+function selectedGameAssetPaths() {
+  if (settings.game === "character-balance") {
+    return [
+      settings.selectedCharacter.backdropPath,
+      settings.selectedCharacter.imagePath,
+    ];
+  }
+
+  return settings.game === "ski-run"
+    ? ["media/games/skirun/skier.png"]
+    : ["media/games/racing/motorbike.png"];
+}
+
+function loadImage(path) {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.addEventListener("load", resolve, { once: true });
+    image.addEventListener("error", resolve, { once: true });
+    image.src = path;
+  });
+}
+
+function nextPaint() {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  });
 }
 
 function updateBackdrop() {
