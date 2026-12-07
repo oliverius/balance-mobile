@@ -234,7 +234,7 @@ export class SkiRunGame {
     for (const section of this.#sections) this.#removeGate(section);
   }
 
-  // ---- scene (from balancegame's SkiRunGame) ----
+  // ---- scene ----
 
   #buildScene() {
     this.#scene.background = skyTexture([[0, "#2f7fd0"], [0.16, "#8cc4ee"], [0.3, "#e3f1fa"], [1, "#e3f1fa"]]);

@@ -1,4 +1,4 @@
-# balancegame
+# balance-mobile
 
 Balance games for a child with cerebral palsy. A phone lies on a physio foam board between the player's feet, reads its tilt from the motion sensor, and is cast to a TV. Served from GitHub Pages (`src/` is the site). Its sibling, balance-board (Wii Balance Board, Python server, laptop on HDMI), has the same games; lessons go both ways.
 
@@ -11,7 +11,7 @@ Balance games for a child with cerebral palsy. A phone lies on a physio foam boa
   - `KeyboardInput.js`: arrow keys, ramp and ease per second (not per frame).
   - `GameControls.js`: **what games read**: sensor plus keys, summed and clamped, with a "change" event at most once a frame. The sum lets a helper nudge with the keys while the child balances.
   - `views/GameControlsView.js`: the balance panel (gauges, sensor button, status) and the Configuration controls (calibrate, direction, sensitivity bands).
-  - `Settings.js`: everything remembered, one JSON object in localStorage under `oliverius.balancegame`. Getters validate and fall back to defaults.
+  - `Settings.js`: everything remembered, one JSON object in localStorage under `oliverius.balance-mobile`. Getters validate and fall back to defaults.
   - `Sound.js`, `GameRun.js`, `scenery/sky.js`: shared by Ski Run and Racing (synthesized sound, the timed run and HUD, sky and sun).
   - `games/`: `BalancingGame.js` (Characters, a tilting picture), `ski/` and `racing/` (three.js, each with its 3D characters in their own files).
   - `vendor/three/`: three.js 0.179.1 (MIT), mapped by the import map in `index.html`, so there's no CDN to depend on.

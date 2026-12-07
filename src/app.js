@@ -22,7 +22,7 @@ import { GameControlsView } from "./views/GameControlsView.js";
  * @property {() => void} stop
  */
 
-const settings = new Settings("oliverius.balancegame");
+const settings = new Settings("oliverius.balance-mobile");
 const sound = new Sound(settings);
 const controls = new GameControls(
   new MotionInput({ calibration: settings.calibration, direction: settings.horizontalSensorDirection }),

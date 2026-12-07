@@ -2,9 +2,9 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Serve Balance Game",
+      "label": "Serve Balance Mobile",
       "dependsOrder": "sequence",
-      "dependsOn": ["Start Balance Game server", "Open Balance Game"],
+      "dependsOn": ["Start Balance Mobile server", "Open Balance Mobile"],
       "problemMatcher": []
     },
     {
@@ -16,7 +16,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Start Balance Game server",
+      "label": "Start Balance Mobile server",
       "type": "shell",
       "command": "python",
       "args": ["-m", "http.server", "8000", "--directory", "src"],
@@ -40,7 +40,7 @@
       "hide": true
     },
     {
-      "label": "Open Balance Game",
+      "label": "Open Balance Mobile",
       "type": "process",
       "command": "powershell.exe",
       "args": [
