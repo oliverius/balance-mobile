@@ -35,7 +35,7 @@
 
 .menu-button:focus-visible,
 .character-option input:focus-visible + .menu-button,
-.speed-option input:focus-visible + .menu-button,
+.option-choice input:focus-visible + .menu-button,
 .game-option input:focus-visible + .menu-button {
   outline: 4px solid var(--focus-ring);
   outline-offset: 3px;
@@ -61,7 +61,8 @@ body {
   position: relative;
   display: grid;
   width: 100vw;
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow: auto;
   padding: clamp(20px, 5vw, 60px);
   place-items: center;
   background:
@@ -102,6 +103,8 @@ body {
 
 .menu-card {
   width: min(100%, 560px);
+  /* Centred while it fits, scrolled from the top when the screen is shorter. */
+  margin-block: auto;
   padding: clamp(24px, 6vw, 52px);
   background: #ffffffdc;
   border: 1px solid #d7e2db;
@@ -124,7 +127,7 @@ body {
 }
 
 .character-picker legend,
-.speed-picker legend,
+.option-picker legend,
 .game-picker legend {
   position: absolute;
   width: 1px;
@@ -134,7 +137,7 @@ body {
 }
 
 .character-picker,
-.speed-picker {
+.option-picker {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
@@ -144,21 +147,21 @@ body {
 }
 
 .character-option input,
-.speed-option input {
+.option-choice input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
 }
 
 .character-option span,
-.speed-option span {
+.option-choice span {
   color: var(--control-primary);
   background: var(--control-soft);
   border: 3px solid transparent;
 }
 
 .character-option input:checked + span,
-.speed-option input:checked + span,
+.option-choice input:checked + span,
 .game-option input:checked + span,
 .direction-button[aria-pressed="true"],
 .sensitivity-band[aria-pressed="true"] {
@@ -169,6 +172,15 @@ body {
 
 .speed-picker {
   grid-template-columns: repeat(2, 1fr);
+}
+
+.run-options .option-picker:not(.speed-picker) {
+  margin-top: 10px;
+}
+
+.run-options .option-picker:not(.speed-picker) .menu-button {
+  min-height: 52px;
+  padding-block: 8px;
 }
 
 .game-option input {
@@ -237,9 +249,18 @@ body {
   width: min(100%, 170px);
 }
 
-#return-to-menu {
-  width: min(100%, 280px);
+/* Side by side, so the panel needs no more height on a phone; Menu fills the row alone
+   when full screen is already on or unavailable. */
+.screen-actions {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 10px;
+  width: min(100%, 320px);
   align-self: center;
+}
+
+:is(#return-to-menu, #fullscreen-button) {
   color: var(--control-primary);
   background: #fffffff0;
   border: 2px solid var(--control-border);
@@ -471,17 +492,6 @@ figcaption {
   background: var(--panel);
 }
 
-.configuration-mode .sprite {
-  display: none;
-}
-
-.configuration-mode :is(.ski-run-game-view, .racing-game-view),
-.character-balance-game :is(.ski-run-game-view, .racing-game-view),
-.ski-run-game :is(.sprite, .racing-game-view),
-.racing-game :is(.sprite, .ski-run-game-view) {
-  display: none;
-}
-
 .game-mode .configuration-controls {
   display: none;
 }
@@ -616,10 +626,6 @@ figcaption {
   min-width: 0;
   overflow: hidden;
   background-color: #eef4ed;
-  background-image: var(--game-backdrop);
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: cover;
 }
 
 :is(.ski-run-game-view, .racing-game-view) {
@@ -628,11 +634,11 @@ figcaption {
   width: 100%;
   height: 100%;
   min-height: 0;
-  background: #b9daf2;
+  background: #e3f1fa;
 }
 
 .racing-game-view {
-  background: #129bea;
+  background: #cfe9f5;
 }
 
 :is(.ski-run-game-view, .racing-game-view) canvas {
@@ -641,30 +647,151 @@ figcaption {
   height: 100%;
 }
 
-.game-rider {
-  position: absolute;
-  z-index: 1;
-  bottom: -2%;
-  left: 50%;
-  display: block;
-  width: auto;
-  max-width: 46%;
-  object-fit: contain;
-  pointer-events: none;
-  filter: drop-shadow(0 8px 8px #172b3059);
-  transform: translateX(-50%) rotate(var(--rider-lean, 0deg));
-  transform-origin: 50% 90%;
-  transition: transform 80ms linear;
+/* ========================= TIMED RUN (GameRun.js) ========================= */
+
+.game-screen {
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: manipulation;
   user-select: none;
 }
 
-.motorbike-rider {
-  height: min(72%, 620px);
+.game-hud {
+  position: absolute;
+  z-index: 2;
+  inset: clamp(10px, 2vh, 20px) clamp(10px, 2vh, 20px) auto;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 20px);
 }
 
-.skier-rider {
-  bottom: 10%;
-  height: min(56%, 520px);
+.game-stars {
+  min-width: 4.5em;
+  margin: 0;
+  padding: 6px 18px;
+  color: #b8860b;
+  font-size: clamp(1.3rem, 4.5vh, 2.2rem);
+  font-weight: 800;
+  text-align: center;
+  background: #ffffffd9;
+  border-radius: 999px;
+}
+
+.game-time {
+  flex: 1;
+  height: 14px;
+  overflow: hidden;
+  background: #ffffff99;
+  border-radius: 7px;
+}
+
+.game-time-fill {
+  width: 0;
+  height: 100%;
+  background: var(--control-primary);
+}
+
+.game-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.game-buttons button {
+  min-width: 52px;
+  min-height: 52px;
+  font: inherit;
+  font-size: 1.4rem;
+  background: #ffffffd9;
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.game-buttons button:focus-visible {
+  outline: 4px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.game-buttons .game-unmute {
+  padding: 0 16px;
+  color: #24333b;
+  font-size: 1.1rem;
+  font-weight: 800;
+  background: var(--focus-ring);
+}
+
+.game-message {
+  position: absolute;
+  z-index: 3;
+  inset: 22% 8% auto;
+  text-align: center;
+  pointer-events: none;
+}
+
+.game-big {
+  margin: 0;
+  color: white;
+  font-size: clamp(2.6rem, 12vh, 8rem);
+  font-weight: 800;
+  line-height: 1.1;
+  text-shadow: 0 4px 18px #24333b73;
+}
+
+.game-small {
+  margin: 8px 0 0;
+  color: white;
+  font-size: clamp(1rem, 3.2vh, 1.9rem);
+  font-weight: 700;
+  text-shadow: 0 2px 10px #24333b99;
+}
+
+.game-screen:is([data-state="paused"], [data-state="finished"]) .game-message {
+  padding: clamp(16px, 4vh, 28px);
+  background: #24333b59;
+  border-radius: 28px;
+}
+
+.game-pop {
+  position: absolute;
+  z-index: 3;
+  bottom: 45%;
+  left: 50%;
+  color: #f2c14e;
+  font-size: clamp(3rem, 10vh, 5rem);
+  text-shadow: 0 3px 12px #24333b66;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: game-pop 0.9s ease-out forwards;
+}
+
+@keyframes game-pop {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(0.6);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(-50%, -120px) scale(1.4);
+  }
+}
+
+@keyframes game-nudge {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .game-unmute {
+    animation: game-nudge 1.6s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-pop {
+    animation-duration: 0.01s;
+  }
 }
 
 /* ============================== SPRITE VIEW ============================== */
@@ -676,6 +803,10 @@ figcaption {
   min-height: 0;
   place-items: center;
   perspective: 700px;
+  background-image: var(--game-backdrop);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
 }
 
 .sprite-stage {

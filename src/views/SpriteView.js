@@ -1,71 +1,53 @@
+// @ts-check
+
+/** A picture that tilts sideways and in depth, with a shadow that follows. */
 export class SpriteView {
-  constructor(imagePath = "") {
-    this.#imagePath = imagePath;
-    this.#element = document.createElement("div");
-    this.#element.className = "sprite";
-    this.#element.innerHTML = `
+  element = document.createElement("div");
+  #image;
+  #leftRight = 0;
+  #forwardBack = 0;
+
+  constructor() {
+    this.element.className = "sprite";
+    this.element.innerHTML = `
       <div class="sprite-stage">
         <div class="sprite-shadow" aria-hidden="true"></div>
         <img class="sprite-image" alt="Selected game sprite" />
-      </div>
-    `;
-    this.#image = this.#element.querySelector(".sprite-image");
-    this.#updateImage();
-    this.#updateTransform();
-  }
-
-  get element() {
-    return this.#element;
+      </div>`;
+    this.#image = /** @type {HTMLImageElement} */ (this.element.querySelector(".sprite-image"));
   }
 
   get imagePath() {
-    return this.#imagePath;
+    return this.#image.getAttribute("src") ?? "";
   }
 
   set imagePath(value) {
-    this.#imagePath = value ?? "";
-    this.#updateImage();
+    this.#image.src = value;
   }
 
+  /** [-1, 1], +1 = right. */
   get leftRight() {
     return this.#leftRight;
   }
 
   set leftRight(value) {
-    this.#leftRight = this.#clamp(value);
-    this.#updateTransform();
+    this.#leftRight = clamp(value);
+    this.element.style.setProperty("--sideways-angle", `${this.#leftRight * 18}deg`);
   }
 
+  /** [-1, 1], -1 = forward. */
   get forwardBack() {
     return this.#forwardBack;
   }
 
   set forwardBack(value) {
-    this.#forwardBack = this.#clamp(value);
-    this.#updateTransform();
+    this.#forwardBack = clamp(value);
+    this.element.style.setProperty("--depth-angle", `${this.#forwardBack * 24}deg`);
+    this.element.style.setProperty("--shadow-offset", `${this.#forwardBack * 12}px`);
   }
+}
 
-  #leftRight = 0;
-  #forwardBack = 0;
-  #imagePath;
-  #element;
-  #image;
-
-  #updateImage() {
-    this.#image.src = this.#imagePath;
-  }
-
-  #updateTransform() {
-    const sidewaysAngle = this.#leftRight * 18;
-    const depthAngle = this.#forwardBack * 24;
-    const shadowOffset = this.#forwardBack * 12;
-
-    this.#element.style.setProperty("--sideways-angle", `${sidewaysAngle}deg`);
-    this.#element.style.setProperty("--depth-angle", `${depthAngle}deg`);
-    this.#element.style.setProperty("--shadow-offset", `${shadowOffset}px`);
-  }
-
-  #clamp(value, min = -1, max = 1) {
-    return Math.min(max, Math.max(min, Number(value) || 0));
-  }
+/** @param {number} value */
+function clamp(value) {
+  return Math.min(1, Math.max(-1, Number(value) || 0));
 }

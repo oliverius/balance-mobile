@@ -1,287 +1,266 @@
-import { GameControlsView } from "./views/GameControlsView.js";
-import { GAME_CONTROL_EVENTS } from "./GameControls.js";
-import { Settings } from "./Settings.js";
+// @ts-check
+import { GameControls } from "./GameControls.js";
+import { KeyboardInput } from "./KeyboardInput.js";
+import { MotionInput } from "./MotionInput.js";
+import { GAME_IDS, RUN_GAME_IDS, RUN_OPTIONS, Settings } from "./Settings.js";
+import { Sound } from "./Sound.js";
 import { BalancingGame } from "./games/BalancingGame.js";
-import { SkiRunGame } from "./games/SkiRunGame.js";
-import { RacingGame } from "./games/RacingGame.js";
+import { RacingGame } from "./games/racing/RacingGame.js";
+import { SkiRunGame } from "./games/ski/SkiRunGame.js";
+import { GameControlsView } from "./views/GameControlsView.js";
+
+/**
+ * @typedef {import("./Settings.js").GameId} GameId
+ * @typedef {import("./Settings.js").RunGameId} RunGameId
+ * @typedef {import("./Settings.js").CharacterId} CharacterId
+ * @typedef {import("./Settings.js").RunOptionKey} RunOptionKey
+ * @typedef {import("./games/ski/SkiRunGame.js").RunOptions} RunOptions
+ * @typedef {object} Game
+ * @property {HTMLElement} element  shown in the game panel while the game runs
+ * @property {() => Promise<void>} [load]  fetch what it needs before it starts, behind the loading message
+ * @property {() => void} start  the game's screen opened: read the menu's choices and go
+ * @property {() => void} stop
+ */
 
 const settings = new Settings("oliverius.balancegame");
-
-const screen = document.querySelector(".screen");
-const gamePanel = document.querySelector(".game-panel");
-const menuScreen = document.querySelector(".menu-screen");
-const loadingOverlay = document.querySelector(".loading-overlay");
-const characterPicker = document.querySelector(".character-picker");
-const speedPicker = document.querySelector(".speed-picker");
-const startButton = document.querySelector(".start-button");
-const configurationButton = document.querySelector(".configuration-button");
-const menuButton = document.querySelector("#return-to-menu");
-const instructionsButton = document.querySelector(".instructions-button");
-const instructionsDialog = document.querySelector(".instructions-dialog");
-const closeInstructionsButton = document.querySelector(
-  ".close-instructions-button",
+const sound = new Sound(settings);
+const controls = new GameControls(
+  new MotionInput({ calibration: settings.calibration, direction: settings.horizontalSensorDirection }),
+  new KeyboardInput(),
 );
-const controlsView = new GameControlsView(settings);
+const controlsView = new GameControlsView(settings, controls);
+controls.start();
 
-screen.prepend(controlsView.element);
-controlsView.element.append(menuButton);
+/** How far out stars and gates are, as a share of a full lean. @type {Record<string, number>} */
+const REACH = { small: 0.35, medium: 0.5, large: 0.7 };
+
+/**
+ * Every game, by the id the menu and Settings use. Adding one: its class (with
+ * element/start/stop), a line here, a radio in index.html and its id in Settings' GAME_IDS.
+ * @type {Record<GameId, () => Game>}
+ */
+const GAMES = {
+  "character-balance": () => new BalancingGame(controls, () => settings.selectedCharacter),
+  "ski-run": () => new SkiRunGame(controls, sound, () => runOptions("ski-run")),
+  racing: () => new RacingGame(controls, sound, () => runOptions("racing")),
+};
+
+/**
+ * Games are built the first time they're played and then kept: a 3D game holds a WebGL
+ * renderer and its whole scene, which an older phone shouldn't carry for a game nobody plays.
+ * @type {Partial<Record<GameId, Game>>}
+ */
+const created = {};
+/** @type {Game | null} */
+let current = null;
+/** Counts activity starts, so a slow load can tell that the player has moved on. */
+let activityCount = 0;
+
+const activityScreen = byQuery(".screen");
+const gamePanel = byQuery(".game-panel");
+const menuScreen = byQuery(".menu-screen");
+const loadingOverlay = byQuery(".loading-overlay");
+const characterPicker = byQuery(".character-picker");
+const runOptionsElement = byQuery(".run-options");
+const fullscreenButton = byQuery("#fullscreen-button");
+const instructionsDialog = /** @type {HTMLDialogElement} */ (byQuery(".instructions-dialog"));
+/** Older Safari only has the webkit-prefixed API. */
+const doc = /** @type {Document & { webkitFullscreenElement?: Element, webkitExitFullscreen?: () => Promise<void> }} */ (document);
+const root = /** @type {HTMLElement & { webkitRequestFullscreen?: () => Promise<void> }} */ (document.documentElement);
+
+activityScreen.prepend(controlsView.element);
+controlsView.element.append(byQuery(".screen-actions"));
 gamePanel.prepend(controlsView.configurationElement);
-controlsView.connect();
-restoreGameSelection();
-restoreCharacterSelection();
-restoreSpeedModeSelection();
-const balancingGame = new BalancingGame(selectedCharacterPath());
-const skiRunGame = new SkiRunGame();
-const racingGame = new RacingGame();
-const games = [balancingGame, skiRunGame, racingGame];
-skiRunGame.speedMode = settings.speedModeFor("ski-run");
-racingGame.speedMode = settings.speedModeFor("racing");
+restoreMenu();
+updateFullscreenButton();
 
-gamePanel.append(...games.map((game) => game.element));
-skiRunGame.connect();
-racingGame.connect();
-updateBackdrop();
+// ---- menu ----
 
-screen.addEventListener(GAME_CONTROL_EVENTS.LEFT_RIGHT, (event) => {
-  games.forEach((game) => {
-    game.leftRight = event.detail.value;
-  });
-});
+byQuery(".start-button").addEventListener("click", () => startActivity("game"));
+byQuery(".configuration-button").addEventListener("click", () => startActivity("configuration"));
 
-screen.addEventListener(GAME_CONTROL_EVENTS.FORWARD_BACK, (event) => {
-  games.forEach((game) => {
-    game.forwardBack = event.detail.value;
-  });
-});
-
-startButton.addEventListener("click", () => {
-  startActivity("game");
-});
-
-configurationButton.addEventListener("click", () => {
-  startActivity("configuration");
-});
-
-document.querySelectorAll('input[name="game"]').forEach((option) => {
+for (const option of radios("game")) {
   option.addEventListener("change", () => {
-    settings.game = option.value;
-    updateGameOptions();
-    restoreSpeedModeSelection();
-    updateBackdrop();
+    settings.game = /** @type {GameId} */ (option.value);
+    restoreMenu();
   });
-});
+}
 
-document.querySelectorAll('input[name="speed-mode"]').forEach((option) => {
+for (const option of radios("character")) {
+  option.addEventListener("change", () => (settings.character = /** @type {CharacterId} */ (option.dataset.character)));
+}
+
+for (const option of runOptionsElement.querySelectorAll("input")) {
   option.addEventListener("change", () => {
-    settings.speedMode = option.value;
-    if (settings.game === "ski-run") {
-      skiRunGame.speedMode = settings.speedMode;
-    } else if (settings.game === "racing") {
-      racingGame.speedMode = settings.speedMode;
-    }
+    const game = settings.game;
+    if (isRunGame(game)) settings.setRunOption(game, /** @type {RunOptionKey} */ (option.name), option.value);
   });
-});
+}
 
-document.querySelectorAll('input[name="character"]').forEach((option) => {
-  option.addEventListener("change", () => {
-    settings.character = option.dataset.character;
-    balancingGame.imagePath = selectedCharacterPath();
-    updateBackdrop();
-  });
-});
-
-menuButton.addEventListener("click", () => {
+byQuery("#return-to-menu").addEventListener("click", () => {
   showMenu();
   exitFullscreen();
 });
 
-instructionsButton.addEventListener("click", () => {
-  instructionsDialog.showModal();
-});
-
-closeInstructionsButton.addEventListener("click", () => {
-  instructionsDialog.close();
-});
-
+byQuery(".instructions-button").addEventListener("click", () => instructionsDialog.showModal());
+byQuery(".close-instructions-button").addEventListener("click", () => instructionsDialog.close());
 instructionsDialog.addEventListener("click", (event) => {
-  if (event.target === instructionsDialog) {
-    instructionsDialog.close();
+  if (event.target === instructionsDialog) instructionsDialog.close();
+});
+
+/** Show the saved choices, and only the options that belong to the selected game. */
+function restoreMenu() {
+  const game = settings.game;
+  radioFor("game", game).checked = true;
+  byQuery(`input[name="character"][data-character="${settings.character}"]`, HTMLInputElement).checked = true;
+  characterPicker.hidden = game !== "character-balance";
+  runOptionsElement.hidden = !isRunGame(game);
+  if (isRunGame(game)) {
+    for (const key of /** @type {RunOptionKey[]} */ (Object.keys(RUN_OPTIONS))) {
+      radioFor(key, settings.runOption(game, key)).checked = true;
+    }
   }
-});
+}
 
-document.addEventListener("fullscreenchange", () => {
-  handleFullscreenChange();
-});
+/** @param {RunGameId} gameId @returns {RunOptions} */
+function runOptions(gameId) {
+  return {
+    speedMode: settings.runOption(gameId, "speedMode") === "forward-lean" ? "forward-lean" : "constant",
+    runSeconds: Number(settings.runOption(gameId, "runSeconds")),
+    reach: REACH[settings.runOption(gameId, "reach")],
+  };
+}
 
-document.addEventListener("webkitfullscreenchange", () => {
-  handleFullscreenChange();
-});
+/** @param {GameId} gameId @returns {gameId is RunGameId} */
+function isRunGame(gameId) {
+  return RUN_GAME_IDS.includes(/** @type {RunGameId} */ (gameId));
+}
 
+// ---- activities ----
+
+/** @param {"game" | "configuration"} mode */
 async function startActivity(mode) {
-  const isGame = mode === "game";
-  screen.classList.toggle("configuration-mode", mode === "configuration");
-  screen.classList.toggle("game-mode", isGame);
-  screen.classList.toggle(
-    "character-balance-game",
-    isGame && settings.game === "character-balance",
-  );
-  screen.classList.toggle(
-    "ski-run-game",
-    isGame && settings.game === "ski-run",
-  );
-  screen.classList.toggle(
-    "racing-game",
-    isGame && settings.game === "racing",
-  );
-  skiRunGame.active = false;
-  racingGame.active = false;
-  loadingOverlay.hidden = !isGame;
-  gamePanel.setAttribute("aria-busy", String(isGame));
+  const count = ++activityCount;
+  const gameId = mode === "game" && GAME_IDS.includes(settings.game) ? settings.game : null;
+  stopGame();
+  activityScreen.classList.toggle("configuration-mode", !gameId);
+  activityScreen.classList.toggle("game-mode", Boolean(gameId));
+  showGame(null);
+  loadingOverlay.hidden = !gameId;
+  gamePanel.setAttribute("aria-busy", String(Boolean(gameId)));
   menuScreen.hidden = true;
-  screen.hidden = false;
+  activityScreen.hidden = false;
+  // Space pauses a run, so it mustn't also press whichever button kept the focus.
+  /** @type {HTMLElement | null} */ (document.activeElement)?.blur();
 
   const fullscreenRequest = enterFullscreen();
-
-  if (isGame) {
-    await nextPaint();
-    await Promise.all(selectedGameAssetPaths().map(loadImage));
-    skiRunGame.active = settings.game === "ski-run";
-    racingGame.active = settings.game === "racing";
+  if (gameId) {
+    await nextPaint(); // let the loading message show before the work starts
+    const game = (created[gameId] ??= createGame(gameId));
+    await game.load?.();
+    if (count !== activityCount) return; // back at the menu, or another activity, meanwhile
+    showGame(game);
+    current = game;
+    game.start();
     await nextPaint();
     loadingOverlay.hidden = true;
     gamePanel.setAttribute("aria-busy", "false");
   }
-
   await fullscreenRequest;
 }
 
+/** @param {GameId} gameId */
+function createGame(gameId) {
+  const game = GAMES[gameId]();
+  game.element.hidden = true;
+  gamePanel.append(game.element);
+  return game;
+}
+
+/** Show this game's element alone, or none. @param {Game | null} game */
+function showGame(game) {
+  for (const other of Object.values(created)) other.element.hidden = other !== game;
+}
+
+function stopGame() {
+  current?.stop();
+  current = null;
+}
+
 function showMenu() {
-  skiRunGame.active = false;
-  racingGame.active = false;
-  screen.hidden = true;
+  activityCount += 1;
+  stopGame();
+  activityScreen.hidden = true;
   menuScreen.hidden = false;
-
-  if (globalThis.screen.orientation?.unlock) {
-    globalThis.screen.orientation.unlock();
-  }
+  globalThis.screen.orientation?.unlock?.();
 }
 
-function updateGameOptions() {
-  characterPicker.hidden = settings.game !== "character-balance";
-  speedPicker.hidden = !["ski-run", "racing"].includes(settings.game);
+// ---- full screen ----
+
+// Starting an activity asks for full screen, but a phone browser may refuse or miss it,
+// so the button offers it again. Leaving full screen goes back to the menu (see
+// onFullscreenChange), which the Menu button already does, so it only enters.
+fullscreenButton.addEventListener("click", () => enterFullscreen());
+addEventListener("keydown", (event) => {
+  if ((event.key === "f" || event.key === "F") && !activityScreen.hidden) enterFullscreen();
+});
+document.addEventListener("fullscreenchange", onFullscreenChange);
+document.addEventListener("webkitfullscreenchange", onFullscreenChange);
+
+function fullscreenElement() {
+  return doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
 }
 
-function selectedCharacterPath() {
-  return settings.selectedCharacter.imagePath;
+function onFullscreenChange() {
+  updateFullscreenButton();
+  if (!fullscreenElement() && !activityScreen.hidden) showMenu();
 }
 
-function selectedGameAssetPaths() {
-  if (settings.game === "character-balance") {
-    return [
-      settings.selectedCharacter.backdropPath,
-      settings.selectedCharacter.imagePath,
-    ];
-  }
-
-  return settings.game === "ski-run"
-    ? ["media/games/skirun/skier.png"]
-    : ["media/games/racing/motorbike.png"];
-}
-
-function loadImage(path) {
-  return new Promise((resolve) => {
-    const image = new Image();
-    image.addEventListener("load", resolve, { once: true });
-    image.addEventListener("error", resolve, { once: true });
-    image.src = path;
-  });
-}
-
-function nextPaint() {
-  return new Promise((resolve) => {
-    requestAnimationFrame(() => requestAnimationFrame(resolve));
-  });
-}
-
-function updateBackdrop() {
-  const path =
-    settings.game === "character-balance"
-      ? `url("${settings.selectedCharacter.backdropPath}")`
-      : "none";
-  gamePanel.style.setProperty("--game-backdrop", path);
-}
-
-function restoreCharacterSelection() {
-  const savedCharacter = settings.character;
-  const option = document.querySelector(
-    `input[name="character"][data-character="${savedCharacter}"]`,
-  );
-  option.checked = true;
-}
-
-function restoreSpeedModeSelection() {
-  const option = document.querySelector(
-    `input[name="speed-mode"][value="${settings.speedMode}"]`,
-  );
-  option.checked = true;
-}
-
-function restoreGameSelection() {
-  const option = document.querySelector(
-    `input[name="game"][value="${settings.game}"]`,
-  );
-  option.checked = true;
-  updateGameOptions();
+function updateFullscreenButton() {
+  const supported = Boolean(root.requestFullscreen ?? root.webkitRequestFullscreen);
+  fullscreenButton.hidden = !supported || Boolean(fullscreenElement());
 }
 
 async function enterFullscreen() {
-  const root = document.documentElement;
-  const requestFullscreen =
-    root.requestFullscreen ?? root.webkitRequestFullscreen;
-
-  if (!requestFullscreen) {
-    return;
-  }
-
+  const request = root.requestFullscreen ?? root.webkitRequestFullscreen;
+  if (!request) return;
   try {
-    await requestFullscreen.call(root);
-    await lockLandscape();
+    await request.call(root);
+    // Some mobile browsers allow full screen but not locking the orientation.
+    await /** @type {any} */ (globalThis.screen.orientation)?.lock?.("landscape");
   } catch {
-    // The activity remains usable when fullscreen or orientation lock is denied.
+    // The activity remains usable when full screen or the orientation lock is denied.
   }
 }
 
 async function exitFullscreen() {
-  const fullscreenElement =
-    document.fullscreenElement ?? document.webkitFullscreenElement;
-  const exit = document.exitFullscreen ?? document.webkitExitFullscreen;
-
-  if (fullscreenElement && exit) {
-    await exit.call(document);
-  }
-
-  if (globalThis.screen.orientation?.unlock) {
-    globalThis.screen.orientation.unlock();
-  }
+  const exit = doc.exitFullscreen ?? doc.webkitExitFullscreen;
+  if (fullscreenElement() && exit) await exit.call(doc);
+  globalThis.screen.orientation?.unlock?.();
 }
 
-async function lockLandscape() {
-  if (!globalThis.screen.orientation?.lock) {
-    return;
-  }
+// ---- helpers ----
 
-  try {
-    await globalThis.screen.orientation.lock("landscape");
-  } catch {
-    // Some mobile browsers allow fullscreen but not orientation locking.
-  }
+function nextPaint() {
+  return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 }
 
-function handleFullscreenChange() {
-  const fullscreenElement =
-    document.fullscreenElement ?? document.webkitFullscreenElement;
+/** @param {string} name */
+function radios(name) {
+  return /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll(`input[name="${name}"]`));
+}
 
-  if (!fullscreenElement && !screen.hidden) {
-    showMenu();
-  }
+/** @param {string} name @param {string} value */
+function radioFor(name, value) {
+  return byQuery(`input[name="${name}"][value="${value}"]`, HTMLInputElement);
+}
+
+/**
+ * @template {Element} [T=HTMLElement]
+ * @param {string} selector @param {new () => T} [type] @returns {T}
+ */
+function byQuery(selector, type) {
+  const element = document.querySelector(selector);
+  if (!element || (type && !(element instanceof type))) throw new Error(`${selector} missing from the page`);
+  return /** @type {T} */ (element);
 }

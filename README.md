@@ -14,12 +14,22 @@ The display is divided into two areas:
 Three games are included:
 
 - **Characters** — balance one of three characters against a colourful backdrop.
-- **Ski Run** — steer a skier down a snowy course.
-- **Racing** — guide a motorbike along a road.
+- **Ski Run** — steer a 3D skier down an alpine valley and through gates.
+- **Racing** — ride a 3D motorbike along a coast road and pick up stars.
 
-Ski Run and Racing can move at a constant speed or use a forward lean to control speed. A loading message is displayed while each game prepares its images and graphics.
+Ski Run and Racing are timed runs: a 3-2-1 countdown, a time bar, a star for every gate or star reached, and a score at the finish (a finish arch in Racing). Nothing can be crashed into; a missed gate or star simply gives no point. Sounds are synthesized in the browser (chimes, countdown, fanfare, and wind on the ski run), and the 🔊 button or the M key turns them off.
 
-Arrow keys simulate sensor movement when testing on a desktop computer.
+In the menu, each of the two games has its own choices, which are remembered:
+
+- **Movement** — constant speed, or lean forward to speed up. With a forward lean the run lasts a distance rather than a time, so it only moves on while the player leans.
+- **How far to lean** — small, medium or big: how far out the gates and stars are placed.
+- **Run length** — 30, 60 or 90 seconds.
+
+Tap the game (or press Space) to pause and resume, or to go again after the finish. A loading message is displayed while each game prepares its images and graphics.
+
+Arrow keys simulate sensor movement when testing on a desktop computer. They add to the sensor rather than replacing it, so a helper with a keyboard can nudge the game while the player balances.
+
+Everything runs in the browser with nothing to install. [three.js](https://threejs.org/) (MIT) is included in `src/vendor/three`, so the games don't depend on a CDN.
 
 ## Adjust the motion controls
 
@@ -47,3 +57,11 @@ python -m http.server 8000 --directory src
 Open <http://localhost:8000> and use the arrow keys to simulate movement. On a phone, allow motion access if prompted. Phone sensor access generally requires the site to be served over HTTPS.
 
 For phone testing, the [live demo](https://oliverius.github.io/balancegame/) is served securely through GitHub Pages.
+
+## Tests
+
+```sh
+node --test "tests/*.test.js"
+```
+
+The tests cover the motion and keyboard input and the saved settings. They need Node but nothing else, and the deploy to GitHub Pages runs them first.

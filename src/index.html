@@ -13,7 +13,7 @@
     <script type="importmap">
       {
         "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js"
+          "three": "./vendor/three/three.module.min.js"
         }
       }
     </script>
@@ -82,26 +82,56 @@
           </label>
         </fieldset>
 
-        <fieldset class="speed-picker" hidden>
-          <legend>Movement</legend>
-          <label class="speed-option">
-            <input
-              type="radio"
-              name="speed-mode"
-              value="constant"
-              checked
-            />
-            <span class="menu-button">Constant speed</span>
-          </label>
-          <label class="speed-option">
-            <input
-              type="radio"
-              name="speed-mode"
-              value="forward-lean"
-            />
-            <span class="menu-button">Lean forward to speed up</span>
-          </label>
-        </fieldset>
+        <div class="run-options" hidden>
+          <fieldset class="option-picker speed-picker">
+            <legend>Movement</legend>
+            <label class="option-choice">
+              <input
+                type="radio"
+                name="speedMode"
+                value="constant"
+                checked
+              />
+              <span class="menu-button">Constant speed</span>
+            </label>
+            <label class="option-choice">
+              <input type="radio" name="speedMode" value="forward-lean" />
+              <span class="menu-button">Lean forward to speed up</span>
+            </label>
+          </fieldset>
+
+          <fieldset class="option-picker">
+            <legend>How far to lean for stars and gates</legend>
+            <label class="option-choice">
+              <input type="radio" name="reach" value="small" />
+              <span class="menu-button">Small lean</span>
+            </label>
+            <label class="option-choice">
+              <input type="radio" name="reach" value="medium" checked />
+              <span class="menu-button">Medium lean</span>
+            </label>
+            <label class="option-choice">
+              <input type="radio" name="reach" value="large" />
+              <span class="menu-button">Big lean</span>
+            </label>
+          </fieldset>
+
+          <fieldset class="option-picker">
+            <legend>Run length</legend>
+            <label class="option-choice">
+              <input type="radio" name="runSeconds" value="30" />
+              <span class="menu-button">30 seconds</span>
+            </label>
+            <label class="option-choice">
+              <input type="radio" name="runSeconds" value="60" checked />
+              <span class="menu-button">60 seconds</span>
+            </label>
+            <label class="option-choice">
+              <input type="radio" name="runSeconds" value="90" />
+              <span class="menu-button">90 seconds</span>
+            </label>
+          </fieldset>
+        </div>
 
         <div class="menu-actions">
           <button class="menu-button start-button" type="button">Start</button>
@@ -123,7 +153,12 @@
         <p>Loading&hellip;</p>
       </div>
       <section class="game-panel" aria-label="Game area"></section>
-      <button id="return-to-menu" class="menu-button" type="button">Menu</button>
+      <div class="screen-actions">
+        <button id="fullscreen-button" class="menu-button" type="button" title="Full screen (F)" hidden>
+          Full screen
+        </button>
+        <button id="return-to-menu" class="menu-button" type="button">Menu</button>
+      </div>
     </main>
 
     <dialog class="instructions-dialog" aria-labelledby="instructions-title">

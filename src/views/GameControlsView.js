@@ -1,128 +1,33 @@
-import { GAME_CONTROL_EVENTS, GameControls } from "../GameControls.js";
+// @ts-check
 
-const SENSITIVITY_BANDS = Object.freeze(["low", "medium", "high"]);
-const SENSITIVITY_STEPS_PER_BAND = 10;
+/**
+ * The balance panel (two gauges, the sensor button and status) and the Configuration
+ * controls (calibrate, left/right direction, sensitivity). app.js places the two parts.
+ *
+ * @typedef {import("../GameControls.js").GameControls} GameControls
+ * @typedef {import("../Settings.js").Settings} Settings
+ * @typedef {import("../Settings.js").Sensitivity} Sensitivity
+ * @typedef {import("../Settings.js").SensitivityBand} SensitivityBand
+ * @typedef {import("../MotionInput.js").HorizontalDirection} HorizontalDirection
+ */
 
-function effectiveSensitivity({ band, value }) {
-  // The controller's fixed 1-30 range is divided into three ten-step bands:
-  // low maps to 1-10, medium to 11-20, and high to 21-30.
-  return SENSITIVITY_BANDS.indexOf(band) * SENSITIVITY_STEPS_PER_BAND + value;
+/** @type {readonly SensitivityBand[]} */
+const SENSITIVITY_BANDS = ["low", "medium", "high"];
+
+/** The sensor's 1-30 range in three ten-step bands: low 1-10, medium 11-20, high 21-30. @param {Sensitivity} sensitivity */
+export function effectiveSensitivity({ band, value }) {
+  return SENSITIVITY_BANDS.indexOf(band) * 10 + value;
 }
 
 export class GameControlsView {
-  constructor(settings) {
-    if (!settings) {
-      throw new TypeError("GameControlsView requires settings.");
-    }
-
-    this.#settings = settings;
-    this.#sensitivity = settings.sensitivity;
-    this.#controls = new GameControls({
-      calibration: settings.calibration,
-      sensitivity: effectiveSensitivity(this.#sensitivity),
-      horizontalSensorDirection: settings.horizontalSensorDirection,
-    });
-    this.#element = document.createElement("section");
-    this.#render();
-    this.#connectUi();
-  }
-
-  get element() {
-    return this.#element;
-  }
-
-  get configurationElement() {
-    return this.#configurationControls;
-  }
-
-  connect() {
-    if (this.#connected) {
-      return;
-    }
-
-    this.#connected = true;
-    this.#updateDirectionButtons();
-
-    this.#controls.addEventListener(
-      GAME_CONTROL_EVENTS.LEFT_RIGHT,
-      this.#leftRightListener,
-    );
-    this.#controls.addEventListener(
-      GAME_CONTROL_EVENTS.FORWARD_BACK,
-      this.#forwardBackListener,
-    );
-    this.#motionButton.addEventListener("click", this.#motionButtonListener);
-    this.#calibrateButton.addEventListener("click", this.#calibrateListener);
-    this.#directionButtons.forEach((button) => {
-      button.addEventListener("click", this.#directionListener);
-    });
-    this.#sensitivityInput.addEventListener(
-      "input",
-      this.#sensitivityInputListener,
-    );
-    this.#sensitivityInput.addEventListener(
-      "change",
-      this.#sensitivityChangeListener,
-    );
-    this.#sensitivityButtons.forEach((button) => {
-      button.addEventListener("click", this.#sensitivityBandListener);
-    });
-
-    this.#controls.startKeyboardSimulation();
-
-    if (this.#controls.motionAvailable) {
-      if (this.#controls.motionPermissionRequired) {
-        this.#motionButton.hidden = false;
-        this.#status.textContent = "Tap to use the motion sensor";
-      } else {
-        this.#enableMotion();
-      }
-    }
-  }
-
-  destroy() {
-    if (!this.#connected) {
-      return;
-    }
-
-    this.#connected = false;
-    clearTimeout(this.#calibrationTimer);
-    this.#controls.removeEventListener(
-      GAME_CONTROL_EVENTS.LEFT_RIGHT,
-      this.#leftRightListener,
-    );
-    this.#controls.removeEventListener(
-      GAME_CONTROL_EVENTS.FORWARD_BACK,
-      this.#forwardBackListener,
-    );
-    this.#motionButton.removeEventListener(
-      "click",
-      this.#motionButtonListener,
-    );
-    this.#calibrateButton.removeEventListener(
-      "click",
-      this.#calibrateListener,
-    );
-    this.#directionButtons.forEach((button) => {
-      button.removeEventListener("click", this.#directionListener);
-    });
-    this.#sensitivityInput.removeEventListener(
-      "input",
-      this.#sensitivityInputListener,
-    );
-    this.#sensitivityInput.removeEventListener(
-      "change",
-      this.#sensitivityChangeListener,
-    );
-    this.#sensitivityButtons.forEach((button) => {
-      button.removeEventListener("click", this.#sensitivityBandListener);
-    });
-    this.#controls.destroy();
-  }
-
+  element = document.createElement("section");
+  /** The Configuration controls, for app.js to place in the game panel. */
+  configurationElement;
   #settings;
   #controls;
-  #element;
+  #sensitivity;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  #calibrationTimer;
   #sidewaysMarker;
   #forwardMarker;
   #motionButton;
@@ -131,104 +36,158 @@ export class GameControlsView {
   #directionButtons;
   #sensitivityInput;
   #sensitivityButtons;
-  #sensitivity;
   #settingStatus;
-  #configurationControls;
-  #calibrationTimer = null;
-  #connected = false;
 
-  #leftRightListener = (event) => {
-    this.#sidewaysMarker.style.transform =
-      `translateX(${event.detail.value * 300}%)`;
-    this.#showActiveInput(event.detail.source);
-    this.#raiseBalanceEvent(GAME_CONTROL_EVENTS.LEFT_RIGHT, event.detail);
-  };
+  /** @param {Settings} settings @param {GameControls} controls */
+  constructor(settings, controls) {
+    this.#settings = settings;
+    this.#controls = controls;
+    this.#sensitivity = settings.sensitivity;
+    controls.motion.sensitivity = effectiveSensitivity(this.#sensitivity);
+    this.#render();
 
-  #forwardBackListener = (event) => {
-    this.#forwardMarker.style.transform =
-      `translateY(${event.detail.value * 300}%)`;
-    this.#showActiveInput(event.detail.source);
-    this.#raiseBalanceEvent(GAME_CONTROL_EVENTS.FORWARD_BACK, event.detail);
-  };
+    const find = (/** @type {string} */ selector) => /** @type {HTMLElement} */ (this.element.querySelector(selector));
+    this.#sidewaysMarker = find('[data-gauge="sideways"] .marker');
+    this.#forwardMarker = find('[data-gauge="forward"] .marker');
+    this.#motionButton = find(".motion-button");
+    this.#status = find(".status");
+    this.#calibrateButton = /** @type {HTMLButtonElement} */ (find(".calibrate-button"));
+    this.#directionButtons = /** @type {NodeListOf<HTMLButtonElement>} */ (this.element.querySelectorAll(".direction-button"));
+    this.#sensitivityInput = /** @type {HTMLInputElement} */ (find(".sensitivity-input"));
+    this.#sensitivityButtons = /** @type {NodeListOf<HTMLButtonElement>} */ (this.element.querySelectorAll(".sensitivity-band"));
+    this.#settingStatus = find(".setting-status");
+    this.configurationElement = find(".configuration-controls");
 
-  #motionButtonListener = () => {
-    this.#enableMotion();
-  };
-
-  #calibrateListener = () => {
-    this.#calibrate("Current position is now the centre.");
-  };
-
-  #directionListener = (event) => {
-    this.#controls.horizontalSensorDirection =
-      event.currentTarget.dataset.sensorDirection;
-    this.#settings.horizontalSensorDirection =
-      this.#controls.horizontalSensorDirection;
+    controls.addEventListener("change", () => this.#show());
+    this.#motionButton.addEventListener("click", () => this.#enableMotion());
+    this.#calibrateButton.addEventListener("click", () => this.#calibrate("Current position is now the centre."));
+    for (const button of this.#directionButtons) {
+      button.addEventListener("click", () => {
+        const direction = /** @type {HorizontalDirection} */ (button.dataset.sensorDirection);
+        controls.motion.direction = direction;
+        settings.horizontalSensorDirection = direction;
+        this.#updateDirectionButtons();
+      });
+    }
+    this.#sensitivityInput.addEventListener("input", () => {
+      this.#setSensitivity({ ...this.#sensitivity, value: Number(this.#sensitivityInput.value) });
+      this.#settingStatus.textContent = "Sensitivity adjusted.";
+    });
+    this.#sensitivityInput.addEventListener("change", () => this.#saveSensitivity());
+    for (const button of this.#sensitivityButtons) {
+      button.addEventListener("click", () => {
+        this.#setSensitivity({ ...this.#sensitivity, band: /** @type {SensitivityBand} */ (button.dataset.band) });
+        this.#saveSensitivity();
+      });
+    }
     this.#updateDirectionButtons();
-  };
+    this.#updateSensitivityButtons();
 
-  #sensitivityInputListener = (event) => {
-    this.#sensitivity = {
-      ...this.#sensitivity,
-      value: Number(event.target.value),
-    };
-    this.#controls.sensitivity = effectiveSensitivity(this.#sensitivity);
-    this.#settingStatus.textContent = "Sensitivity adjusted.";
-  };
+    if (controls.motion.available) {
+      if (controls.motion.permissionRequired) {
+        this.#motionButton.hidden = false;
+        this.#status.textContent = "Tap to use the motion sensor";
+      } else {
+        this.#enableMotion();
+      }
+    }
+  }
 
-  #sensitivityChangeListener = () => {
+  #show() {
+    const { leftRight, forwardBack, motion, keyboard } = this.#controls;
+    this.#sidewaysMarker.style.transform = `translateX(${leftRight * 300}%)`;
+    this.#forwardMarker.style.transform = `translateY(${forwardBack * 300}%)`;
+    this.#status.textContent = keyboard.active
+      ? (motion.hasReading ? "Motion sensor and keyboard" : "Keyboard simulation active")
+      : (motion.hasReading ? "Motion sensor active" : this.#status.textContent);
+  }
+
+  /** @param {Sensitivity} sensitivity */
+  #setSensitivity(sensitivity) {
+    this.#sensitivity = sensitivity;
+    this.#controls.motion.sensitivity = effectiveSensitivity(sensitivity);
+    this.#updateSensitivityButtons();
+  }
+
+  #saveSensitivity() {
     this.#settings.sensitivity = this.#sensitivity;
     this.#calibrate("Sensitivity saved and current position calibrated.");
-  };
+  }
 
-  #sensitivityBandListener = (event) => {
-    this.#sensitivity = {
-      ...this.#sensitivity,
-      band: event.currentTarget.dataset.band,
-    };
-    this.#controls.sensitivity = effectiveSensitivity(this.#sensitivity);
-    this.#updateSensitivityButtons(this.#sensitivity.band);
-    this.#settings.sensitivity = this.#sensitivity;
-    this.#calibrate("Sensitivity saved and current position calibrated.");
-  };
+  #updateSensitivityButtons() {
+    for (const button of this.#sensitivityButtons) {
+      button.setAttribute("aria-pressed", String(button.dataset.band === this.#sensitivity.band));
+    }
+  }
+
+  #updateDirectionButtons() {
+    for (const button of this.#directionButtons) {
+      button.setAttribute("aria-pressed", String(button.dataset.sensorDirection === this.#controls.motion.direction));
+    }
+  }
+
+  /** @param {string} successMessage */
+  #calibrate(successMessage) {
+    clearTimeout(this.#calibrationTimer);
+    this.#calibrateButton.disabled = true;
+    this.#settingStatus.textContent = "Release the phone and hold still";
+    // Pressing the button tilts a phone resting on foam. Wait until the finger is off and
+    // the calibration window holds only settled readings.
+    this.#calibrationTimer = setTimeout(() => {
+      const calibration = this.#controls.motion.calibrate();
+      this.#calibrateButton.disabled = false;
+      if (!calibration) {
+        this.#settingStatus.textContent = "Move the phone once before calibrating.";
+        return;
+      }
+      this.#settings.calibration = calibration;
+      this.#settingStatus.textContent = successMessage;
+    }, 750);
+  }
+
+  async #enableMotion() {
+    try {
+      if (await this.#controls.motion.start()) {
+        this.#motionButton.hidden = true;
+        this.#status.textContent = "Waiting for movement…";
+      } else {
+        this.#status.textContent = "Motion access was not allowed";
+      }
+    } catch {
+      this.#status.textContent = "Motion sensor is unavailable";
+    }
+  }
 
   #render() {
-    this.#element.classList.add("balance-panel");
-    this.#element.setAttribute("aria-label", "Balance feedback");
-    const activeBand = this.#sensitivity.band;
+    this.element.classList.add("balance-panel");
+    this.element.setAttribute("aria-label", "Balance feedback");
+    const gauge = (/** @type {string} */ name, /** @type {string} */ caption) => `
+      <figure class="gauge" data-gauge="${name}">
+        <div class="crosshair" aria-hidden="true">
+          <span class="line horizontal"></span>
+          <span class="line vertical"></span>
+          <span class="centre-ring"></span>
+          <span class="marker"></span>
+        </div>
+        <figcaption>${caption}</figcaption>
+      </figure>`;
+    const band = (/** @type {SensitivityBand} */ name) => `
+      <button class="menu-button sensitivity-band" type="button" data-band="${name}"
+              aria-pressed="false">${name[0].toUpperCase() + name.slice(1)}</button>`;
 
-    this.#element.innerHTML = `
+    this.element.innerHTML = `
       <header>
         <p class="eyebrow">Balance</p>
         <h1>Stay in the middle</h1>
       </header>
 
       <div class="gauges">
-        <figure class="gauge" data-gauge="sideways">
-          <div class="crosshair" aria-hidden="true">
-            <span class="line horizontal"></span>
-            <span class="line vertical"></span>
-            <span class="centre-ring"></span>
-            <span class="marker"></span>
-          </div>
-          <figcaption>Left &middot; Right</figcaption>
-        </figure>
-
-        <figure class="gauge" data-gauge="forward">
-          <div class="crosshair" aria-hidden="true">
-            <span class="line horizontal"></span>
-            <span class="line vertical"></span>
-            <span class="centre-ring"></span>
-            <span class="marker"></span>
-          </div>
-          <figcaption>Forward &middot; Back</figcaption>
-        </figure>
+        ${gauge("sideways", "Left &middot; Right")}
+        ${gauge("forward", "Forward &middot; Back")}
       </div>
 
       <div class="controls">
-        <button class="menu-button motion-button" type="button" hidden>
-          Enable motion
-        </button>
+        <button class="menu-button motion-button" type="button" hidden>Enable motion</button>
         <p class="status" role="status">Use the arrow keys to try it</p>
       </div>
 
@@ -240,154 +199,30 @@ export class GameControlsView {
 
         <div class="reverse-control">
           <div class="direction-buttons" role="group" aria-label="Left and right direction">
-            <button
-              class="menu-button direction-button"
-              type="button"
-              data-sensor-direction="left-right"
-              aria-pressed="false"
-            >Left &ndash; Right</button>
-            <button
-              class="menu-button direction-button"
-              type="button"
-              data-sensor-direction="right-left"
-              aria-pressed="true"
-            >Right &ndash; Left</button>
+            <button class="menu-button direction-button" type="button" data-sensor-direction="left-right"
+                    aria-pressed="false">Left &ndash; Right</button>
+            <button class="menu-button direction-button" type="button" data-sensor-direction="right-left"
+                    aria-pressed="false">Right &ndash; Left</button>
           </div>
           <p>
-            Left &ndash; Right follows the sensor's direction. Right &ndash;
-            Left swaps it, so lifting the phone's left side (pressing the
-            right foot down) moves the marker and character right.
+            Left &ndash; Right follows the sensor's direction. Right &ndash; Left swaps it, so lifting
+            the phone's left side (pressing the right foot down) moves the marker and character right.
           </p>
         </div>
 
         <div class="sensitivity-control">
           <span id="sensitivity-label">Sensitivity</span>
           <div class="sensitivity-bands" role="group" aria-label="Sensitivity range">
-            ${SENSITIVITY_BANDS
-              .map(
-                (band) => `
-                  <button
-                    class="menu-button sensitivity-band"
-                    type="button"
-                    data-band="${band}"
-                    aria-pressed="${band === activeBand}"
-                  >${band[0].toUpperCase() + band.slice(1)}</button>
-                `,
-              )
-              .join("")}
+            ${SENSITIVITY_BANDS.map(band).join("")}
           </div>
-          <input
-            class="sensitivity-input"
-            type="range"
-            min="1"
-            max="10"
-            step="1"
-            value="${this.#sensitivity.value}"
-            aria-labelledby="sensitivity-label"
-          />
+          <input class="sensitivity-input" type="range" min="1" max="10" step="1"
+                 value="${this.#sensitivity.value}" aria-labelledby="sensitivity-label" />
           <span class="sensitivity-labels" aria-hidden="true">
             <span>Gentle</span>
             <span>Responsive</span>
           </span>
         </div>
         <p class="setting-status" role="status"></p>
-      </section>
-    `;
-  }
-
-  #connectUi() {
-    this.#sidewaysMarker = this.#element.querySelector(
-      '[data-gauge="sideways"] .marker',
-    );
-    this.#forwardMarker = this.#element.querySelector(
-      '[data-gauge="forward"] .marker',
-    );
-    this.#motionButton = this.#element.querySelector(".motion-button");
-    this.#status = this.#element.querySelector(".status");
-    this.#calibrateButton = this.#element.querySelector(".calibrate-button");
-    this.#directionButtons =
-      this.#element.querySelectorAll(".direction-button");
-    this.#sensitivityInput = this.#element.querySelector(".sensitivity-input");
-    this.#sensitivityButtons = this.#element.querySelectorAll(".sensitivity-band");
-    this.#settingStatus = this.#element.querySelector(".setting-status");
-    this.#configurationControls = this.#element.querySelector(
-      ".configuration-controls",
-    );
-  }
-
-  #updateSensitivityButtons(activeBand) {
-    this.#sensitivityButtons.forEach((button) => {
-      button.setAttribute(
-        "aria-pressed",
-        String(button.dataset.band === activeBand),
-      );
-    });
-  }
-
-  #updateDirectionButtons() {
-    const direction = this.#controls.horizontalSensorDirection;
-    this.#directionButtons.forEach((button) => {
-      button.setAttribute(
-        "aria-pressed",
-        String(button.dataset.sensorDirection === direction),
-      );
-    });
-  }
-
-  #calibrate(successMessage) {
-    clearTimeout(this.#calibrationTimer);
-    this.#calibrateButton.disabled = true;
-    this.#settingStatus.textContent = "Release the phone and hold still";
-
-    // Pressing the on-screen button tilts the phone when it rests on foam. Wait
-    // until the finger is released and fresh, settled readings fill the rolling
-    // calibration window before choosing the new centre.
-    this.#calibrationTimer = setTimeout(() => {
-      const calibration = this.#controls.calibrate();
-      this.#calibrateButton.disabled = false;
-      this.#calibrationTimer = null;
-
-      if (!calibration) {
-        this.#settingStatus.textContent =
-          "Move the phone once before calibrating.";
-        return;
-      }
-
-      this.#settings.calibration = calibration;
-      this.#settingStatus.textContent = successMessage;
-    }, 750);
-  }
-
-  async #enableMotion() {
-    try {
-      const started = await this.#controls.startMotion();
-
-      if (started) {
-        this.#motionButton.hidden = true;
-        this.#status.textContent = "Waiting for movement…";
-      } else {
-        this.#status.textContent = "Motion access was not allowed";
-      }
-    } catch {
-      this.#status.textContent = "Motion sensor is unavailable";
-    }
-  }
-
-  #showActiveInput(source) {
-    if (source === "keyboard") {
-      this.#status.textContent = "Keyboard simulation active";
-    } else {
-      this.#status.textContent = "Motion sensor active";
-    }
-  }
-
-  #raiseBalanceEvent(type, detail) {
-    this.#element.dispatchEvent(
-      new CustomEvent(type, {
-        detail,
-        bubbles: true,
-        composed: true,
-      }),
-    );
+      </section>`;
   }
 }

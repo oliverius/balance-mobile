@@ -8,6 +8,14 @@
       "problemMatcher": []
     },
     {
+      "label": "Tests",
+      "type": "shell",
+      "command": "node",
+      "args": ["--test", "tests/*.test.js"],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
       "label": "Start Balance Game server",
       "type": "shell",
       "command": "python",
