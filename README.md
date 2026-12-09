@@ -46,7 +46,7 @@ Choose a sensitivity range to suit the amount of tilt produced by the setup:
 The slider provides the full adjustment range within the selected level. Start
 gently and increase the sensitivity only as needed.
 
-This is designed as a supervised activity, with an adult close enough to provide support if the player loses balance. It is not a medical device or a replacement for professional advice.
+This is designed as a supervised activity, with an adult close enough to provide support if the player loses balance. It is not a medical device or a replacement for professional advice. Play safely and at your own risk.
 
 ## Run locally
 
