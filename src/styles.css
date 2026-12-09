@@ -334,6 +334,10 @@ body {
   margin: 0 0 24px;
 }
 
+.instructions-content li .placement-guide {
+  margin: 12px 0 4px;
+}
+
 .placement-guide img {
   display: block;
   width: 100%;
