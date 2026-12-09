@@ -1,6 +1,6 @@
 # balance-mobile
 
-Balance games for a child with cerebral palsy. A phone lies on a physio foam board between the player's feet, reads its tilt from the motion sensor, and is cast to a TV. Served from GitHub Pages (`src/` is the site). Its sibling, balance-board (Wii Balance Board, Python server, laptop on HDMI), has the same games; lessons go both ways.
+Balance games for a child with cerebral palsy. A phone lies on a cardboard plate on a physio foam mat, between the player's feet, reads its tilt from the motion sensor, and is cast to a TV. Served from GitHub Pages (`src/` is the site). Its sibling, balance-board (Wii Balance Board, Python server, laptop on HDMI), has the same games; lessons go both ways.
 
 **Browser only.** The audience won't install Python or anything else: no build step, no packages, no server code. Python appears only as a local test server.
 
