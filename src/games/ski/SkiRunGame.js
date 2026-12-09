@@ -84,7 +84,14 @@ export class SkiRunGame {
     this.#renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.#renderer.outputColorSpace = THREE.SRGBColorSpace;
     root.prepend(this.#renderer.domElement);
-    this.#run = new GameRun(root, sound, { seconds: () => this.#options.runSeconds, verb: "ski", gerund: "skiing" });
+    this.#run = new GameRun(root, sound, {
+      seconds: () => this.#options.runSeconds,
+      verb: "ski",
+      gerund: "skiing",
+      leftRight: () => this.#controls.leftRight,
+      // The nearest a gate is placed (#placeGate), so it's a lean the player has made all run.
+      continueLean: () => this.#options.reach * 0.75,
+    });
     this.#run.addEventListener("countdown", () => this.#clearGates());
     this.#run.addEventListener("go", () => {
       for (const section of this.#sections) {

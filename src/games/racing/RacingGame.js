@@ -75,7 +75,14 @@ export class RacingGame {
     this.#renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.#renderer.outputColorSpace = THREE.SRGBColorSpace;
     root.prepend(this.#renderer.domElement);
-    this.#run = new GameRun(root, sound, { seconds: () => this.#options.runSeconds, verb: "ride", gerund: "riding" });
+    this.#run = new GameRun(root, sound, {
+      seconds: () => this.#options.runSeconds,
+      verb: "ride",
+      gerund: "riding",
+      leftRight: () => this.#controls.leftRight,
+      // The nearest a star is placed (#placeStar), so it's a lean the player has made all run.
+      continueLean: () => this.#options.reach * 0.75,
+    });
     this.#run.addEventListener("countdown", () => {
       this.#clearStars();
       this.#finish.visible = false;

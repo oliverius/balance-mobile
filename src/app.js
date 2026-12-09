@@ -4,7 +4,7 @@ import { KeyboardInput } from "./KeyboardInput.js";
 import { MotionInput } from "./MotionInput.js";
 import { GAME_IDS, RUN_GAME_IDS, RUN_OPTIONS, Settings } from "./Settings.js";
 import { Sound } from "./Sound.js";
-import { BalancingGame } from "./games/BalancingGame.js";
+import { PracticeGame } from "./games/practice/PracticeGame.js";
 import { RacingGame } from "./games/racing/RacingGame.js";
 import { SkiRunGame } from "./games/ski/SkiRunGame.js";
 import { GameControlsView } from "./views/GameControlsView.js";
@@ -40,7 +40,7 @@ const REACH = { small: 0.35, medium: 0.5, large: 0.7 };
  * @type {Record<GameId, () => Game>}
  */
 const GAMES = {
-  "character-balance": () => new BalancingGame(controls, () => settings.selectedCharacter),
+  practice: () => new PracticeGame(controls, () => settings.selectedCharacter),
   "ski-run": () => new SkiRunGame(controls, sound, () => runOptions("ski-run")),
   racing: () => new RacingGame(controls, sound, () => runOptions("racing")),
 };
@@ -113,7 +113,7 @@ function restoreMenu() {
   const game = settings.game;
   radioFor("game", game).checked = true;
   byQuery(`input[name="character"][data-character="${settings.character}"]`, HTMLInputElement).checked = true;
-  characterPicker.hidden = game !== "character-balance";
+  characterPicker.hidden = game !== "practice";
   runOptionsElement.hidden = !isRunGame(game);
   if (isRunGame(game)) {
     for (const key of /** @type {RunOptionKey[]} */ (Object.keys(RUN_OPTIONS))) {

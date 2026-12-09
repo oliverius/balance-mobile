@@ -13,7 +13,7 @@ The display is divided into two areas:
 
 Three games are included:
 
-- **Characters** — balance one of three characters against a colourful backdrop.
+- **Practice** — get used to balancing on the phone: one of three characters tilts with you against a colourful backdrop.
 - **Ski Run** — steer a 3D skier down an alpine valley and through gates.
 - **Racing** — ride a 3D motorbike along a coast road and pick up stars.
 
@@ -25,7 +25,7 @@ In the menu, each of the two games has its own choices, which are remembered:
 - **How far to lean** — small, medium or big: how far out the gates and stars are placed.
 - **Run length** — 30, 60 or 90 seconds.
 
-Tap the game (or press Space) to pause and resume, or to go again after the finish. A loading message is displayed while each game prepares its images and graphics.
+Tap the game (or press Space) to pause and resume. After the finish, the player goes again hands-free by leaning left and right, alternating, four times (arrows over the game fill up as they lean). Each lean has to be held briefly, and progress starts over if the next lean doesn't come within a few seconds, so an involuntary movement doesn't restart the game. Tapping or Space also goes again. A loading message is displayed while each game prepares its images and graphics.
 
 Arrow keys simulate sensor movement when testing on a desktop computer. They add to the sensor rather than replacing it, so a helper with a keyboard can nudge the game while the player balances.
 

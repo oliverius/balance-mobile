@@ -5,7 +5,7 @@
  * reads and falls back to the default, so old or hand-edited data can't break the game,
  * and private browsing (no storage) just means nothing is remembered.
  *
- * @typedef {"character-balance" | "ski-run" | "racing"} GameId
+ * @typedef {"practice" | "ski-run" | "racing"} GameId
  * @typedef {"ski-run" | "racing"} RunGameId
  * @typedef {"claudia" | "taylor" | "olivia"} CharacterId
  * @typedef {{ id: CharacterId, imagePath: string, backdropPath: string }} Character
@@ -18,7 +18,7 @@
  */
 
 /** @type {readonly GameId[]} */
-export const GAME_IDS = ["character-balance", "ski-run", "racing"];
+export const GAME_IDS = ["practice", "ski-run", "racing"];
 
 /** @type {readonly RunGameId[]} */
 export const RUN_GAME_IDS = ["ski-run", "racing"];
@@ -52,7 +52,7 @@ const DEFAULTS = {
   /** @type {HorizontalDirection} */
   horizontalDirection: "right-left",
   /** @type {GameId} */
-  game: "character-balance",
+  game: "practice",
   /** @type {CharacterId} */
   character: "claudia",
 };
@@ -109,12 +109,12 @@ export class Settings {
 
   /** @returns {CharacterId} */
   get character() {
-    const value = this.#load().games?.["character-balance"]?.character;
+    const value = this.#load().games?.practice?.character;
     return Object.hasOwn(CHARACTERS, value) ? value : DEFAULTS.character;
   }
 
   set character(value) {
-    if (Object.hasOwn(CHARACTERS, value)) this.#saveGame("character-balance", { character: value });
+    if (Object.hasOwn(CHARACTERS, value)) this.#saveGame("practice", { character: value });
   }
 
   get selectedCharacter() {
@@ -173,8 +173,8 @@ export class Settings {
 function character(id) {
   return {
     id,
-    imagePath: `media/games/character-balance/characters/${id}.png`,
-    backdropPath: `media/games/character-balance/backdrops/${id}-backdrop.jpg`,
+    imagePath: `games/practice/characters/${id}.png`,
+    backdropPath: `games/practice/backdrops/${id}-backdrop.jpg`,
   };
 }
 

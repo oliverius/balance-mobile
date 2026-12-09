@@ -15,7 +15,7 @@ test("defaults when nothing is stored", () => {
   assert.deepEqual(settings.calibration, { x: 0, y: 0 });
   assert.deepEqual(settings.sensitivity, { band: "medium", value: 5 });
   assert.equal(settings.horizontalSensorDirection, "right-left");
-  assert.equal(settings.game, "character-balance");
+  assert.equal(settings.game, "practice");
   assert.equal(settings.character, "claudia");
   assert.equal(settings.runOption("racing", "runSeconds"), "60");
   assert.equal(settings.runOption("racing", "reach"), "medium");
@@ -46,12 +46,12 @@ test("values round-trip and each game keeps its own run options", () => {
 test("invalid values are refused, and bad stored data falls back to defaults", () => {
   const { settings } = setup({
     motion: { calibration: { x: "a" }, sensitivity: { band: "huge", value: 3 }, horizontalDirection: "up" },
-    games: { selected: "chess", "character-balance": { character: "bob" }, racing: { runSeconds: "45" } },
+    games: { selected: "chess", practice: { character: "bob" }, racing: { runSeconds: "45" } },
   });
   assert.deepEqual(settings.calibration, { x: 0, y: 0 });
   assert.deepEqual(settings.sensitivity, { band: "medium", value: 5 });
   assert.equal(settings.horizontalSensorDirection, "right-left");
-  assert.equal(settings.game, "character-balance");
+  assert.equal(settings.game, "practice");
   assert.equal(settings.character, "claudia");
   assert.equal(settings.runOption("racing", "runSeconds"), "60");
 
@@ -64,7 +64,7 @@ test("invalid values are refused, and bad stored data falls back to defaults", (
 test("unreadable storage is treated as empty", () => {
   const data = new Map([["key", "{not json"]]);
   const settings = new Settings("key", { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) });
-  assert.equal(settings.game, "character-balance");
+  assert.equal(settings.game, "practice");
   settings.game = "racing";
   assert.equal(settings.game, "racing");
 });

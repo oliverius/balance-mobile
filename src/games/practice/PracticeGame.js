@@ -1,14 +1,15 @@
 // @ts-check
-import { SpriteView } from "../views/SpriteView.js";
+import { SpriteView } from "../../views/SpriteView.js";
 
 /**
- * Characters: the chosen character tilts with the player's balance against its backdrop.
+ * Practice, for getting used to balancing on the phone: the chosen character tilts with
+ * the player's balance against its backdrop.
  *
- * @typedef {import("../GameControls.js").GameControls} GameControls
- * @typedef {import("../Settings.js").Character} Character
+ * @typedef {import("../../GameControls.js").GameControls} GameControls
+ * @typedef {import("../../Settings.js").Character} Character
  */
 
-export class BalancingGame {
+export class PracticeGame {
   #controls;
   #character;
   #sprite = new SpriteView();

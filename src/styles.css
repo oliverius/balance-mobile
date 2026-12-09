@@ -5,7 +5,7 @@
   --accent: #df3f4c;
   --guide: #8aa7ad;
   --control-primary: #315f68;
-  --control-active: #477b70;
+  --control-dark: #24474e;
   --control-idle: #e7eeeb;
   --control-soft: #edf3ef;
   --control-border: #78989d;
@@ -114,7 +114,7 @@ body {
 }
 
 .menu-card h1 {
-  margin-bottom: clamp(24px, 5vh, 42px);
+  margin-bottom: clamp(20px, 4vh, 32px);
 }
 
 .game-picker {
@@ -166,8 +166,8 @@ body {
 .direction-button[aria-pressed="true"],
 .sensitivity-band[aria-pressed="true"] {
   color: white;
-  background: var(--control-active);
-  border-color: var(--control-primary);
+  background: var(--control-primary);
+  border-color: var(--control-dark);
 }
 
 .speed-picker {
@@ -212,16 +212,23 @@ body {
 .menu-actions {
   display: grid;
   gap: 14px;
-  margin-top: clamp(28px, 6vh, 48px);
-  padding-top: clamp(28px, 6vh, 48px);
+  margin-top: clamp(20px, 4vh, 32px);
+  padding-top: clamp(20px, 4vh, 32px);
   border-top: 2px solid #d7e2db;
+}
+
+.disclaimer {
+  margin: clamp(12px, 2vh, 18px) 0 0;
+  color: #63787e;
+  font-size: 0.8rem;
+  line-height: 1.3;
 }
 
 .start-button {
   color: white;
   background: var(--control-primary);
   border: 0;
-  box-shadow: 0 5px 0 #24474e;
+  box-shadow: 0 5px 0 var(--control-dark);
 }
 
 .instructions-button,
@@ -521,7 +528,7 @@ figcaption {
 .calibrate-button,
 .direction-button {
   color: white;
-  background: var(--control-active);
+  background: var(--control-primary);
   border: 0;
 }
 
@@ -751,6 +758,69 @@ figcaption {
   border-radius: 28px;
 }
 
+/* "Play again" by leaning: an arrow at each side that fills as the player leans that way,
+   and a pip under it for each lean that has counted (LeanToContinue.js). */
+.game-continue {
+  position: absolute;
+  z-index: 3;
+  inset: auto clamp(12px, 4vw, 48px) 14%;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.game-arrow {
+  position: relative;
+  display: grid;
+  width: clamp(80px, 22vh, 160px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  place-items: center;
+  background: #ffffffb3;
+  border: 4px solid white;
+  border-radius: 50%;
+  box-shadow: 0 6px 20px #24333b40;
+  opacity: 0.45;
+  transition: opacity 200ms ease;
+}
+
+.game-arrow-next {
+  opacity: 1;
+}
+
+.game-arrow-fill {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--fill, 0) * 100%);
+  background: var(--focus-ring);
+}
+
+.game-arrow-sign {
+  position: relative;
+  color: var(--control-primary);
+  font-size: clamp(2.4rem, 10vh, 5rem);
+  line-height: 1;
+}
+
+.game-pips {
+  position: absolute;
+  bottom: 12%;
+  display: flex;
+  gap: 6px;
+}
+
+.game-pips span {
+  width: 12px;
+  height: 12px;
+  background: #ffffffcc;
+  border: 2px solid var(--control-primary);
+  border-radius: 50%;
+}
+
+.game-pips .game-pip-done {
+  background: var(--control-primary);
+}
+
 .game-pop {
   position: absolute;
   z-index: 3;
@@ -864,12 +934,17 @@ figcaption {
   }
 
   .menu-card h1 {
-    margin-bottom: 14px;
+    margin-bottom: 12px;
   }
 
   .menu-actions {
     gap: 9px;
-    margin-top: 22px;
+    margin-top: 12px;
+    padding-top: 14px;
+  }
+
+  .disclaimer {
+    margin-top: 8px;
   }
 
   .balance-panel {
